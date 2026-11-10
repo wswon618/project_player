@@ -1,0 +1,10 @@
+{
+  "question": "You are Cheng Director. Bai Agent has told everyone: \"I never touched Zhen Actress's phone; from 12:30 to 14:30 I was checking the media area.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Tian Reporter: \"Did you see Bai Agent anywhere around 13:20?\"",
+    "B": "Ask Bai Agent: \"Where exactly were you around 13:20, and can anyone confirm it?\"",
+    "C": "Ask Wei Top Student: \"Did you see Bai Agent anywhere around 13:20?\"",
+    "D": "Ask Yan Singer: \"Did you see Bai Agent anywhere around 13:20?\""
+  },
+  "answer": "A"
+}

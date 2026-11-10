@@ -1,0 +1,10 @@
+{
+  "question": "You are Ma San. Su Shengce has told everyone: \"Before 8 pm I was out on a house call at the miners' camp.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Li Hao: \"Did you see Su Shengce anywhere around 7:30 pm?\"",
+    "B": "Ask Chu Chuan: \"Did you see Su Shengce anywhere around 7:30 pm?\"",
+    "C": "Ask Su Shengce: \"Where exactly were you around 7:30 pm, and can anyone confirm it?\"",
+    "D": "Ask Chu Wanhou: \"Did you see Su Shengce anywhere around 7:30 pm?\""
+  },
+  "answer": "A"
+}

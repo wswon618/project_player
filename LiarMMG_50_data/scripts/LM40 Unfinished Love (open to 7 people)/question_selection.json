@@ -1,0 +1,10 @@
+{
+  "question": "You are Chen Jingwen. Lin Yang has told everyone: \"After arriving at 5:30, I stayed in my room until I saw the light in the study.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Gu Yu: \"Did you see Lin Yang anywhere around 6:00 pm?\"",
+    "B": "Ask Su Yang: \"Did you see Lin Yang anywhere around 6:00 pm?\"",
+    "C": "Ask Lin Xi: \"Did you see Lin Yang anywhere around 6:00 pm?\"",
+    "D": "Ask Lin Yang: \"Where exactly were you around 6:00 pm, and can anyone confirm it?\""
+  },
+  "answer": "A"
+}

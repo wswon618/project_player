@@ -1,0 +1,10 @@
+{
+  "question": "You are Mu Bei. Neighbor Wang has told everyone: \"I came straight down from my flat to the fountain; I didn't stop anywhere.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhang Jie: \"Where were you yourself around 22:08?\"",
+    "B": "Ask He Laoliu: \"Did you see Neighbor Wang anywhere around 22:08?\"",
+    "C": "Ask Neighbor Wang: \"Where exactly were you around 22:08, and can anyone confirm it?\"",
+    "D": "Ask Zhang Jie: \"Did you see Neighbor Wang anywhere around 22:08?\""
+  },
+  "answer": "B"
+}

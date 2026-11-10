@@ -1,0 +1,10 @@
+{
+  "question": "You are Cai Siniang. Zhang Jinyin has told everyone: \"After I saw Sanchun at the shrine, I went straight back to my room and did not come out until I heard the scream.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhang Hongsheng: \"Did you see Zhang Jinyin anywhere around 11:00?\"",
+    "B": "Ask Hong Jiangshui: \"Did you see Zhang Jinyin anywhere around 11:00?\"",
+    "C": "Ask Zhang Jinyin: \"Where exactly were you around 11:00, and can anyone confirm it?\"",
+    "D": "Ask Hong Jiangshui: \"Where were you yourself around 11:00?\""
+  },
+  "answer": "A"
+}

@@ -1,0 +1,10 @@
+{
+  "question": "You are Captain Hong. Zhang Erfu (Second Officer Zhang or Zhang the Second Mate) has told everyone: \"From 20:00 to 20:25 I never left the rudder room.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Manager Xiu: \"Did you see Zhang Erfu (Second Officer Zhang or Zhang the Second Mate) anywhere around 20:05?\"",
+    "B": "Ask Zhang Erfu (Second Officer Zhang or Zhang the Second Mate): \"Where exactly were you around 20:05, and can anyone confirm it?\"",
+    "C": "Ask Han Chengwu (Han the Attendant or Han the Crew Member): \"Did you see Zhang Erfu (Second Officer Zhang or Zhang the Second Mate) anywhere around 20:05?\"",
+    "D": "Ask Singer Lin: \"Did you see Zhang Erfu (Second Officer Zhang or Zhang the Second Mate) anywhere around 20:05?\""
+  },
+  "answer": "C"
+}

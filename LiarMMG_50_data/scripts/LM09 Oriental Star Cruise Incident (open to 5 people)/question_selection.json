@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhang Erfu (Second Officer Zhang or Zhang the Second Mate). Singer Lin has told everyone: \"Between 20:00 and 20:20 I was in my room preparing for the show.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Captain Hong: \"Did you see Singer Lin anywhere around 20:05?\"",
+    "B": "Ask Singer Lin: \"Where exactly were you around 20:05, and can anyone confirm it?\"",
+    "C": "Ask Han Chengwu (Han the Attendant or Han the Crew Member): \"Did you see Singer Lin anywhere around 20:05?\"",
+    "D": "Ask Manager Xiu: \"Did you see Singer Lin anywhere around 20:05?\""
+  },
+  "answer": "C"
+}

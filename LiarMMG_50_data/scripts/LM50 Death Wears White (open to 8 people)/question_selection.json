@@ -1,0 +1,10 @@
+{
+  "question": "You are Father Tom. Sylvia Costa has told everyone: \"From 6:30 until I went to the laboratory just before 7, I was at the nurses' station.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Frank Bijeli: \"Did you see Sylvia Costa anywhere around 6:50 pm?\"",
+    "B": "Ask Sylvia Costa: \"Where exactly were you around 6:50 pm, and can anyone confirm it?\"",
+    "C": "Ask Richard Berkeley: \"Did you see Sylvia Costa anywhere around 6:50 pm?\"",
+    "D": "Ask Gale Li Morette: \"Did you see Sylvia Costa anywhere around 6:50 pm?\""
+  },
+  "answer": "C"
+}

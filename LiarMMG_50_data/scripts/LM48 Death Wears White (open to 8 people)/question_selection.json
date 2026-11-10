@@ -1,0 +1,10 @@
+{
+  "question": "You are Elaine Carter. Andrew Paloski has told everyone: \"Between 6:30 and 7:00 pm I was in my office reviewing charts.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Gale Li Morette: \"Did you see Andrew Paloski anywhere around 6:40 pm?\"",
+    "B": "Ask Sylvia Costa: \"Did you see Andrew Paloski anywhere around 6:40 pm?\"",
+    "C": "Ask Tony Bijeli: \"Did you see Andrew Paloski anywhere around 6:40 pm?\"",
+    "D": "Ask Andrew Paloski: \"Where exactly were you around 6:40 pm, and can anyone confirm it?\""
+  },
+  "answer": "B"
+}

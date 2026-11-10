@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhang Qingzhu. Shi Yanren has told everyone: \"After I met Hengming outside Yankong's room, I went straight to the prayer hall to prepare for morning prayers.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Shi Yanren: \"Where exactly were you around 4:35 am, and can anyone confirm it?\"",
+    "B": "Ask Zhao Zhengwei: \"Did you see Shi Yanren anywhere around 4:35 am?\"",
+    "C": "Ask Shi Hengming: \"Did you see Shi Yanren anywhere around 4:35 am?\"",
+    "D": "Ask Li Xinyue: \"Did you see Shi Yanren anywhere around 4:35 am?\""
+  },
+  "answer": "C"
+}

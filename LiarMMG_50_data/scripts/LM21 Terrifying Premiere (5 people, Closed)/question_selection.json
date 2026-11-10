@@ -1,0 +1,10 @@
+{
+  "question": "You are Bai Agent. Tian Reporter has told everyone: \"After the interview I stayed in the media section the whole time.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Tian Reporter: \"Where exactly were you around 14:45, and can anyone confirm it?\"",
+    "B": "Ask Yan Singer: \"Did you see Tian Reporter anywhere around 14:45?\"",
+    "C": "Ask Wei Top Student: \"Did you see Tian Reporter anywhere around 14:45?\"",
+    "D": "Ask Cheng Director: \"Did you see Tian Reporter anywhere around 14:45?\""
+  },
+  "answer": "D"
+}

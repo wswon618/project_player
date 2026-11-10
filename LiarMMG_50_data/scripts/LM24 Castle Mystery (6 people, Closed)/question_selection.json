@@ -1,0 +1,10 @@
+{
+  "question": "You are Wang Guoqing. Ding Assistant has told everyone: \"After I came back from the corridor, I stayed in my room all night.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhen Gongzi: \"Did you see Ding Assistant anywhere around 22:45?\"",
+    "B": "Ask Li Butler: \"Did you see Ding Assistant anywhere around 22:45?\"",
+    "C": "Ask Ding Assistant: \"Where exactly were you around 22:45, and can anyone confirm it?\"",
+    "D": "Ask Zhang Xiaomei: \"Did you see Ding Assistant anywhere around 22:45?\""
+  },
+  "answer": "B"
+}

@@ -1,0 +1,10 @@
+{
+  "question": "You are Yang Canghai. Bai Xiaomei has told everyone: \"After I fled at 21:25, I went straight to the bar and drank until 21:50.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask He Xiaodi: \"Did you see Bai Xiaomei anywhere around 21:25?\"",
+    "B": "Ask Bai Xiaomei: \"Where exactly were you around 21:25, and can anyone confirm it?\"",
+    "C": "Ask Jiang Zhong: \"Did you see Bai Xiaomei anywhere around 21:25?\"",
+    "D": "Ask Hu Gui: \"Did you see Bai Xiaomei anywhere around 21:25?\""
+  },
+  "answer": "A"
+}

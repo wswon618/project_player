@@ -1,0 +1,10 @@
+{
+  "question": "You are Wang Zhi. Zhao Tianhu has told everyone: \"I had nothing to do with Qian Da's release; I don't know who bailed him out.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Huang Long: \"Did you see Zhao Tianhu anywhere at the police station on December 26, 2006?\"",
+    "B": "Ask Li Renqing: \"Did you see Zhao Tianhu anywhere at the police station on December 26, 2006?\"",
+    "C": "Ask Jin Wei: \"Did you see Zhao Tianhu anywhere at the police station on December 26, 2006?\"",
+    "D": "Ask Zhao Tianhu: \"Where exactly were you at the police station on December 26, 2006, and can anyone confirm it?\""
+  },
+  "answer": "C"
+}

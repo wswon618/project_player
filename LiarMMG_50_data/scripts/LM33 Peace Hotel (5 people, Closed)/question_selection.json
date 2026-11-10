@@ -1,0 +1,10 @@
+{
+  "question": "You are Bai Xiaomei. Hu Gui has told everyone: \"Before nine o'clock I stayed in Room 1202 the whole evening.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Yang Canghai: \"Did you see Hu Gui anywhere around 20:35?\"",
+    "B": "Ask He Xiaodi: \"Did you see Hu Gui anywhere around 20:35?\"",
+    "C": "Ask Hu Gui: \"Where exactly were you around 20:35, and can anyone confirm it?\"",
+    "D": "Ask Jiang Zhong: \"Did you see Hu Gui anywhere around 20:35?\""
+  },
+  "answer": "B"
+}

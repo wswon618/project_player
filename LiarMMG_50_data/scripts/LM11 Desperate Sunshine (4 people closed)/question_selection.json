@@ -1,0 +1,10 @@
+{
+  "question": "You are Secretary Wen. Ship Doctor Ling has told everyone: \"After my father-in-law left at 20:20, I stayed in my room until 23:00.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Shipyard Worker Wang: \"Did you see Ship Doctor Ling anywhere around 20:40?\"",
+    "B": "Ask First Mate Zhang: \"Did you see Ship Doctor Ling anywhere around 20:40?\"",
+    "C": "Ask First Mate Zhang: \"Where were you yourself around 20:40?\"",
+    "D": "Ask Ship Doctor Ling: \"Where exactly were you around 20:40, and can anyone confirm it?\""
+  },
+  "answer": "A"
+}

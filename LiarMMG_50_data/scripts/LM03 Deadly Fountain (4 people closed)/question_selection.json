@@ -1,0 +1,10 @@
+{
+  "question": "You are Neighbor Wang. He Laoliu has told everyone: \"As soon as Li Guofu texted me at 22:00, I went straight from the back-door duty room to the fountain.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Mu Bei: \"Did you see He Laoliu anywhere around 22:00?\"",
+    "B": "Ask Zhang Jie: \"Did you see He Laoliu anywhere around 22:00?\"",
+    "C": "Ask Zhang Jie: \"Where were you yourself around 22:00?\"",
+    "D": "Ask He Laoliu: \"Where exactly were you around 22:00, and can anyone confirm it?\""
+  },
+  "answer": "A"
+}

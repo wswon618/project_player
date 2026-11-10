@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhao Shuaige. Wang Xuexi has told everyone: \"From about 11:25 until 11:45 I was in the biological room on the fourth floor and didn't go anywhere else.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Hao Guimi: \"Did you see Wang Xuexi anywhere around 11:35?\"",
+    "B": "Ask Wang Xuexi: \"Where exactly were you around 11:35, and can anyone confirm it?\"",
+    "C": "Ask Lin Xiaohua: \"Did you see Wang Xuexi anywhere around 11:35?\"",
+    "D": "Ask Li Xiaodi: \"Did you see Wang Xuexi anywhere around 11:35?\""
+  },
+  "answer": "D"
+}

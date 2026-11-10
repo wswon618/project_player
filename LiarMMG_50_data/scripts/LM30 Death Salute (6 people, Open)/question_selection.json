@@ -1,0 +1,10 @@
+{
+  "question": "You are Andrew. John has told everyone: \"After dinner I went straight back to the cell and to bed; I didn't contact anyone outside the prison.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Steven: \"Did you see John anywhere around 18:20?\"",
+    "B": "Ask Clark: \"Did you see John anywhere around 18:20?\"",
+    "C": "Ask Ken: \"Did you see John anywhere around 18:20?\"",
+    "D": "Ask John: \"Where exactly were you around 18:20, and can anyone confirm it?\""
+  },
+  "answer": "A"
+}

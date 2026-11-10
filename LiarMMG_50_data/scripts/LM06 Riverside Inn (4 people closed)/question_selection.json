@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhang Hongsheng. Cai Siniang has told everyone: \"After I ran into Hong Jiangshui, I went straight back to my room.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Hong Jiangshui: \"Where were you yourself around 11:00?\"",
+    "B": "Ask Cai Siniang: \"Where exactly were you around 11:00, and can anyone confirm it?\"",
+    "C": "Ask Hong Jiangshui: \"Did you see Cai Siniang anywhere around 11:00?\"",
+    "D": "Ask Zhang Jinyin: \"Did you see Cai Siniang anywhere around 11:00?\""
+  },
+  "answer": "D"
+}

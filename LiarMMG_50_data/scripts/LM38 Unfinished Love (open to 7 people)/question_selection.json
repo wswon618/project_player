@@ -1,0 +1,10 @@
+{
+  "question": "You are Shen Cheng. Gu Yu has told everyone: \"At 9:10 I just went to the bathroom to wash my face.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Gu Yu: \"Where exactly were you around 9:10, and can anyone confirm it?\"",
+    "B": "Ask Chen Jingwen: \"Did you see Gu Yu anywhere around 9:10?\"",
+    "C": "Ask Lin Yang: \"Did you see Gu Yu anywhere around 9:10?\"",
+    "D": "Ask Su Yang: \"Did you see Gu Yu anywhere around 9:10?\""
+  },
+  "answer": "B"
+}

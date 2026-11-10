@@ -1,0 +1,10 @@
+{
+  "question": "You are Duan Yuetong. Xia Shue has told everyone: \"From 18:00 to 18:40 I was practicing the sixteen-form Iron Fist alone in the empty room; I didn't touch anything.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Xia Shue: \"Where exactly were you around 18:10, and can anyone confirm it?\"",
+    "B": "Ask Xia Zhongpeng: \"Did you see Xia Shue anywhere around 18:10?\"",
+    "C": "Ask Aming: \"Did you see Xia Shue anywhere around 18:10?\"",
+    "D": "Ask Yue Dongwen: \"Did you see Xia Shue anywhere around 18:10?\""
+  },
+  "answer": "D"
+}

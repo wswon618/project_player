@@ -1,0 +1,10 @@
+{
+  "question": "You are Lin Keke. Su Ning has told everyone: \"After I heard voices in the guide's room at 4:00, I went straight back to my room.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Bai Duyun: \"Did you see Su Ning anywhere around 4:10 am?\"",
+    "B": "Ask Bai Duyun: \"Where were you yourself around 4:10 am?\"",
+    "C": "Ask Su Ning: \"Where exactly were you around 4:10 am, and can anyone confirm it?\"",
+    "D": "Ask Zhou Ming: \"Did you see Su Ning anywhere around 4:10 am?\""
+  },
+  "answer": "D"
+}

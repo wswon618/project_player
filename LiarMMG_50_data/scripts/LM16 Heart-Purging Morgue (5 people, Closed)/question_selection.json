@@ -1,0 +1,10 @@
+{
+  "question": "You are Wang Nurse. Ke Accountant has told everyone: \"At 21:25 I left the hospital and went straight to the mall.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Bai Patient: \"Did you see Ke Accountant anywhere around 21:25?\"",
+    "B": "Ask Wei Daughter: \"Did you see Ke Accountant anywhere around 21:25?\"",
+    "C": "Ask Pan Deputy Director: \"Did you see Ke Accountant anywhere around 21:25?\"",
+    "D": "Ask Ke Accountant: \"Where exactly were you around 21:25, and can anyone confirm it?\""
+  },
+  "answer": "C"
+}

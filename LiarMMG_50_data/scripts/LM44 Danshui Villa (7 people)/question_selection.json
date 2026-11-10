@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhao Qiuer. Zhao Wei has told everyone: \"After I came back to the backyard at 14:20, I stayed there until the housekeeper called me at 16:00.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Yin Shaoming: \"Did you see Zhao Wei anywhere around 15:05?\"",
+    "B": "Ask Zhao Luoyi: \"Did you see Zhao Wei anywhere around 15:05?\"",
+    "C": "Ask Zhao Wei: \"Where exactly were you around 15:05, and can anyone confirm it?\"",
+    "D": "Ask Feng Shuangji: \"Did you see Zhao Wei anywhere around 15:05?\""
+  },
+  "answer": "B"
+}

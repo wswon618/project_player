@@ -1,0 +1,10 @@
+{
+  "question": "You are Zheng Youhao. Xue Meiniang has told everyone: \"Before 20:50 I was in my dormitory grading papers.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Xiao Tiyu: \"Did you see Xue Meiniang anywhere around 20:35?\"",
+    "B": "Ask Xue Meiniang: \"Where exactly were you around 20:35, and can anyone confirm it?\"",
+    "C": "Ask Zhuang Qingchun: \"Did you see Xue Meiniang anywhere around 20:35?\"",
+    "D": "Ask Wei Xiaodi: \"Did you see Xue Meiniang anywhere around 20:35?\""
+  },
+  "answer": "A"
+}

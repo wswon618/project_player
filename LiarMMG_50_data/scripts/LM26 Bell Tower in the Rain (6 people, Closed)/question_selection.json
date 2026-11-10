@@ -1,0 +1,10 @@
+{
+  "question": "You are Nanny Jia. Zhen Shang has told everyone: \"From 10:35 until about 11:00 I sat inside the coffee shop and never stepped out; only after that did I go back to my car.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhen Shang: \"Where exactly were you around 10:50, and can anyone confirm it?\"",
+    "B": "Ask Li Changqing: \"Did you see Zhen Shang anywhere around 10:50?\"",
+    "C": "Ask Li Meimei: \"Did you see Zhen Shang anywhere around 10:50?\"",
+    "D": "Ask Sister Wang: \"Did you see Zhen Shang anywhere around 10:50?\""
+  },
+  "answer": "B"
+}

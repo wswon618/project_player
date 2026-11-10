@@ -1,0 +1,10 @@
+{
+  "question": "You are Lin Yang. Chen Jingwen has told everyone: \"At 9:05 I just stepped out onto the balcony for fresh air for a few minutes.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Shen Cheng: \"Did you see Chen Jingwen anywhere around 9:05?\"",
+    "B": "Ask Gu Yu: \"Did you see Chen Jingwen anywhere around 9:05?\"",
+    "C": "Ask Su Yang: \"Did you see Chen Jingwen anywhere around 9:05?\"",
+    "D": "Ask Chen Jingwen: \"Where exactly were you around 9:05, and can anyone confirm it?\""
+  },
+  "answer": "B"
+}

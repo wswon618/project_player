@@ -1,0 +1,10 @@
+{
+  "question": "You are Detective. Han Hongbin has told everyone: \"On the night of June 30 I stayed in my dormitory because of the storm and never went out.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zheng Shuang: \"Did you see Han Hongbin anywhere around 21:00?\"",
+    "B": "Ask Han Hongbin: \"Where exactly were you around 21:00, and can anyone confirm it?\"",
+    "C": "Ask Liu Gaoyang: \"Did you see Han Hongbin anywhere around 21:00?\"",
+    "D": "Ask Lin Feng: \"Did you see Han Hongbin anywhere around 21:00?\""
+  },
+  "answer": "C"
+}

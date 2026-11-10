@@ -1,0 +1,10 @@
+{
+  "question": "You are Li Hao. Ma San has told everyone: \"After I told Li Hao the truth at 7 pm, I went back to my room and did not leave it.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Chu Wanhou: \"Did you see Ma San anywhere around 7:20 pm?\"",
+    "B": "Ask Su Shengce: \"Did you see Ma San anywhere around 7:20 pm?\"",
+    "C": "Ask Chu Chuan: \"Did you see Ma San anywhere around 7:20 pm?\"",
+    "D": "Ask Ma San: \"Where exactly were you around 7:20 pm, and can anyone confirm it?\""
+  },
+  "answer": "B"
+}

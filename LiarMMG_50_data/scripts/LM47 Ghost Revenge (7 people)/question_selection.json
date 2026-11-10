@@ -1,0 +1,10 @@
+{
+  "question": "You are Anqi. Duan Yuetong has told everyone: \"From 18:40 to 19:20 I was asking around in the outer courtyard and checking the east gate.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Xia Zhongpeng: \"Did you see Duan Yuetong anywhere around 18:55?\"",
+    "B": "Ask Duan Yuetong: \"Where exactly were you around 18:55, and can anyone confirm it?\"",
+    "C": "Ask Xia Shue: \"Did you see Duan Yuetong anywhere around 18:55?\"",
+    "D": "Ask Yu Zu Chengmu: \"Did you see Duan Yuetong anywhere around 18:55?\""
+  },
+  "answer": "D"
+}

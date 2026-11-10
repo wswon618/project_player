@@ -1,0 +1,10 @@
+{
+  "question": "You are Xiao Tiyu. Zheng Youhao has told everyone: \"At 21:35 I walked straight out of the school gate and went home.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhuang Qingchun: \"Did you see Zheng Youhao anywhere around 21:38?\"",
+    "B": "Ask Wei Xiaodi: \"Did you see Zheng Youhao anywhere around 21:38?\"",
+    "C": "Ask Xue Meiniang: \"Did you see Zheng Youhao anywhere around 21:38?\"",
+    "D": "Ask Zheng Youhao: \"Where exactly were you around 21:38, and can anyone confirm it?\""
+  },
+  "answer": "C"
+}

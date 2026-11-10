@@ -1,0 +1,10 @@
+{
+  "question": "You are Hu Gui. Yang Canghai has told everyone: \"I didn't leave Room 1204 all evening, except to peek into the corridor at 21:20.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask He Xiaodi: \"Did you see Yang Canghai anywhere around 20:40?\"",
+    "B": "Ask Bai Xiaomei: \"Did you see Yang Canghai anywhere around 20:40?\"",
+    "C": "Ask Yang Canghai: \"Where exactly were you around 20:40, and can anyone confirm it?\"",
+    "D": "Ask Jiang Zhong: \"Did you see Yang Canghai anywhere around 20:40?\""
+  },
+  "answer": "A"
+}

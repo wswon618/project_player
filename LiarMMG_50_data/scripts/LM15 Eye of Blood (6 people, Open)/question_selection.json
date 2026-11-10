@@ -1,0 +1,10 @@
+{
+  "question": "You are Detective. Chen Ning has told everyone: \"I never went near Secretary Wang's room; on June 30 I stayed in the finance office packing.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zheng Shuang: \"Did you see Chen Ning anywhere around 22:00?\"",
+    "B": "Ask Chen Ning: \"Where exactly were you around 22:00, and can anyone confirm it?\"",
+    "C": "Ask Liu Gaoyang: \"Did you see Chen Ning anywhere around 22:00?\"",
+    "D": "Ask Lin Feng: \"Did you see Chen Ning anywhere around 22:00?\""
+  },
+  "answer": "A"
+}

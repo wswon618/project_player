@@ -1,0 +1,10 @@
+{
+  "question": "You are Li Changqing. Sister Wang has told everyone: \"After Nanny Jia left, I just sat at home waiting until about 11:20.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Li Meimei: \"Did you see Sister Wang anywhere around 10:55?\"",
+    "B": "Ask Boss Zhang: \"Did you see Sister Wang anywhere around 10:55?\"",
+    "C": "Ask Nanny Jia: \"Did you see Sister Wang anywhere around 10:55?\"",
+    "D": "Ask Sister Wang: \"Where exactly were you around 10:55, and can anyone confirm it?\""
+  },
+  "answer": "C"
+}

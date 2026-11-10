@@ -1,0 +1,10 @@
+{
+  "question": "You are Jin Wei. Huang Long has told everyone: \"After I came back at 20:39, I went straight home; I never went near Qian Qian's flat that night.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhao Tianhu: \"Did you see Huang Long anywhere around 20:41?\"",
+    "B": "Ask Li Renqing: \"Did you see Huang Long anywhere around 20:41?\"",
+    "C": "Ask Wang Zhi: \"Did you see Huang Long anywhere around 20:41?\"",
+    "D": "Ask Huang Long: \"Where exactly were you around 20:41, and can anyone confirm it?\""
+  },
+  "answer": "A"
+}

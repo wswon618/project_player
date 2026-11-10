@@ -1,0 +1,10 @@
+{
+  "question": "You are Ship Doctor Ling. Shipyard Worker Wang has told everyone: \"After 20:30 I went back to my cabin and slept until morning.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask First Mate Zhang: \"Did you see Shipyard Worker Wang anywhere around 20:30?\"",
+    "B": "Ask First Mate Zhang: \"Where were you yourself around 20:30?\"",
+    "C": "Ask Shipyard Worker Wang: \"Where exactly were you around 20:30, and can anyone confirm it?\"",
+    "D": "Ask Secretary Wen: \"Did you see Shipyard Worker Wang anywhere around 20:30?\""
+  },
+  "answer": "D"
+}

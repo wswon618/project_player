@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhao Luoyi. Yin Shaoming has told everyone: \"I took nothing from anywhere in the villa today.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Yin Shaoming: \"Where exactly were you around 14:45, and can anyone confirm it?\"",
+    "B": "Ask Zhao Qiuer: \"Did you see Yin Shaoming anywhere around 14:45?\"",
+    "C": "Ask Guo Wangshan: \"Did you see Yin Shaoming anywhere around 14:45?\"",
+    "D": "Ask Feng Shuangji: \"Did you see Yin Shaoming anywhere around 14:45?\""
+  },
+  "answer": "B"
+}

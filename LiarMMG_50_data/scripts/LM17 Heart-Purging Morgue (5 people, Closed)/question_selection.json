@@ -1,0 +1,10 @@
+{
+  "question": "You are Ke Accountant. Wang Nurse has told everyone: \"From 21:50 to 23:00 I slept in the first-floor rest room and never left it.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Wang Nurse: \"Where exactly were you around 22:10, and can anyone confirm it?\"",
+    "B": "Ask Bai Patient: \"Did you see Wang Nurse anywhere around 22:10?\"",
+    "C": "Ask Wei Daughter: \"Did you see Wang Nurse anywhere around 22:10?\"",
+    "D": "Ask Pan Deputy Director: \"Did you see Wang Nurse anywhere around 22:10?\""
+  },
+  "answer": "B"
+}

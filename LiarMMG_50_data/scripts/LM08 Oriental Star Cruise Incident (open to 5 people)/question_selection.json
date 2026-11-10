@@ -1,0 +1,10 @@
+{
+  "question": "You are Singer Lin. Han Chengwu (Han the Attendant or Han the Crew Member) has told everyone: \"After 20:00 I was doing safety checks in the corridors the whole time; I didn't enter any room.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Han Chengwu (Han the Attendant or Han the Crew Member): \"Where exactly were you around 20:12, and can anyone confirm it?\"",
+    "B": "Ask Manager Xiu: \"Did you see Han Chengwu (Han the Attendant or Han the Crew Member) anywhere around 20:12?\"",
+    "C": "Ask Zhang Erfu (Second Officer Zhang or Zhang the Second Mate): \"Did you see Han Chengwu (Han the Attendant or Han the Crew Member) anywhere around 20:12?\"",
+    "D": "Ask Captain Hong: \"Did you see Han Chengwu (Han the Attendant or Han the Crew Member) anywhere around 20:12?\""
+  },
+  "answer": "C"
+}

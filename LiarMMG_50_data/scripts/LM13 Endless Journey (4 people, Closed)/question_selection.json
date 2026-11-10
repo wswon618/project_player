@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhou Ming. Lin Keke has told everyone: \"After I texted Zhou Ming at 2:00 am, I fell asleep and didn't leave my room until morning.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Bai Duyun: \"Where were you yourself around 2:00 am?\"",
+    "B": "Ask Lin Keke: \"Where exactly were you around 2:00 am, and can anyone confirm it?\"",
+    "C": "Ask Bai Duyun: \"Did you see Lin Keke anywhere around 2:00 am?\"",
+    "D": "Ask Su Ning: \"Did you see Lin Keke anywhere around 2:00 am?\""
+  },
+  "answer": "D"
+}

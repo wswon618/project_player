@@ -1,0 +1,10 @@
+{
+  "question": "You are John. Steven has told everyone: \"I was alone in the office all night and fell asleep; nobody came in.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Clark: \"Did you see Steven anywhere around 22:30?\"",
+    "B": "Ask George: \"Did you see Steven anywhere around 22:30?\"",
+    "C": "Ask Steven: \"Where exactly were you around 22:30, and can anyone confirm it?\"",
+    "D": "Ask Ken: \"Did you see Steven anywhere around 22:30?\""
+  },
+  "answer": "B"
+}

@@ -1,0 +1,10 @@
+{
+  "question": "You are George. Andrew has told everyone: \"After cleaning, I was taken straight back to my cell; I didn't go anywhere else.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Steven: \"Did you see Andrew anywhere right after the afternoon cleaning?\"",
+    "B": "Ask Andrew: \"Where exactly were you right after the afternoon cleaning, and can anyone confirm it?\"",
+    "C": "Ask Clark: \"Did you see Andrew anywhere right after the afternoon cleaning?\"",
+    "D": "Ask Ken: \"Did you see Andrew anywhere right after the afternoon cleaning?\""
+  },
+  "answer": "A"
+}

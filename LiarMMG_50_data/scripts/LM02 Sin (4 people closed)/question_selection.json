@@ -1,0 +1,10 @@
+{
+  "question": "You are Hu Investigate. Officer Li has told everyone: \"After Zhao Cishan got away, I left immediately and went straight back to my lodging.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zhang Villager: \"Did you see Officer Li anywhere around 9:12 pm?\"",
+    "B": "Ask Chief Wang: \"Where were you yourself around 9:12 pm?\"",
+    "C": "Ask Chief Wang: \"Did you see Officer Li anywhere around 9:12 pm?\"",
+    "D": "Ask Officer Li: \"Where exactly were you around 9:12 pm, and can anyone confirm it?\""
+  },
+  "answer": "A"
+}

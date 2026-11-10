@@ -1,0 +1,10 @@
+{
+  "question": "You are Shi Hengming. Li Xinyue has told everyone: \"This morning I left my room only at 5 o'clock, met Zhang Qingzhu, and walked straight to the prayer hall.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Li Xinyue: \"Where exactly were you around 4:45 am, and can anyone confirm it?\"",
+    "B": "Ask Zhao Zhengwei: \"Did you see Li Xinyue anywhere around 4:45 am?\"",
+    "C": "Ask Shi Yanren: \"Did you see Li Xinyue anywhere around 4:45 am?\"",
+    "D": "Ask Zhang Qingzhu: \"Did you see Li Xinyue anywhere around 4:45 am?\""
+  },
+  "answer": "C"
+}

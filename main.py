@@ -253,9 +253,9 @@ def evalute_from_history():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     # for script
-    parser.add_argument('--script_root', default=r"./chinese", type=str,required=False)
+    parser.add_argument('--script_root', default=r"./LiarMMG_50_data/scripts", type=str,required=False)
     parser.add_argument('--database_root', default=r"./database", type=str,required=False)
-    parser.add_argument('--script_name', default="131-罪恶（4人封闭）", type=str, required=False)
+    parser.add_argument('--script_name', default='LM01 Sin (4 people closed)', type=str, required=False)
     parser.add_argument('--prompt_path', default="./prompts.yaml", type=str,required=False)
     parser.add_argument('--sensor_path', default="./sensors.json", type=str,required=False)
 
@@ -276,7 +276,7 @@ if __name__ == "__main__":
     parser.add_argument('--sensor', default=1, type=int, help='the max length for each agent\'s relative script length (retrival from current script by RAG')
     parser.add_argument('--ablation', default=0, type=int, help='the max length for each agent\'s relative script length (retrival from current script by RAG')
     parser.add_argument('--evaluate', default=0, type=int, help='the max length for each agent\'s relative script length (retrival from current script by RAG')
-    parser.add_argument('--is_english', default=0, type=int, help='the max length for each agent\'s relative script length (retrival from current script by RAG')
+    parser.add_argument('--is_english', default=1, type=int, help='the max length for each agent\'s relative script length (retrival from current script by RAG')
     parser.add_argument('--eva_times', default=5, type=int, help='the max length for each agent\'s relative script length (retrival from current script by RAG')
 
     # TODA LLAMA
@@ -306,8 +306,10 @@ if __name__ == "__main__":
         "gpt4": ""
     }
     if args.is_english:
-        args.database_root = "./database_english"
-        args.script_root = "./english"
+        if args.database_root == "./database":
+            args.database_root = "./database_liarmmg"
+        if args.script_root == "./chinese":
+            args.script_root = "./english"
     if args.ablation:
         print('ablation begin',args.max_turn,args.question_number)
         ablation()

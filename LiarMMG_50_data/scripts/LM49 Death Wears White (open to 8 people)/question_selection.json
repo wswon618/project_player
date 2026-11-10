@@ -1,0 +1,10 @@
+{
+  "question": "You are Andrew Paloski. Father Tom has told everyone: \"Before 7 pm I was praying in the hospital chapel.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Father Tom: \"Where exactly were you around 6:35 pm, and can anyone confirm it?\"",
+    "B": "Ask Richard Berkeley: \"Did you see Father Tom anywhere around 6:35 pm?\"",
+    "C": "Ask Gale Li Morette: \"Did you see Father Tom anywhere around 6:35 pm?\"",
+    "D": "Ask Elaine Carter: \"Did you see Father Tom anywhere around 6:35 pm?\""
+  },
+  "answer": "D"
+}

@@ -1,0 +1,10 @@
+{
+  "question": "You are Wang Xuexi. Li Xiaodi has told everyone: \"From 11:25 to 11:40 I stayed on the west stairs of the third floor.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Lin Xiaohua: \"Did you see Li Xiaodi anywhere around 11:27?\"",
+    "B": "Ask Hao Guimi: \"Did you see Li Xiaodi anywhere around 11:27?\"",
+    "C": "Ask Li Xiaodi: \"Where exactly were you around 11:27, and can anyone confirm it?\"",
+    "D": "Ask Zhao Shuaige: \"Did you see Li Xiaodi anywhere around 11:27?\""
+  },
+  "answer": "D"
+}

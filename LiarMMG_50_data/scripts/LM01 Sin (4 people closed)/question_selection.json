@@ -1,0 +1,10 @@
+{
+  "question": "You are Zhang Villager. Hu Investigate has told everyone: \"When I found Zhao Cishan dead at 9:40, I touched nothing and left right away.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Chief Wang: \"Where were you yourself around 9:40 pm?\"",
+    "B": "Ask Chief Wang: \"Did you see Hu Investigate anywhere around 9:40 pm?\"",
+    "C": "Ask Hu Investigate: \"Where exactly were you around 9:40 pm, and can anyone confirm it?\"",
+    "D": "Ask Officer Li: \"Did you see Hu Investigate anywhere around 9:40 pm?\""
+  },
+  "answer": "D"
+}

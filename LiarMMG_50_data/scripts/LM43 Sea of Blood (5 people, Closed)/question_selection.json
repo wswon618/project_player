@@ -1,0 +1,10 @@
+{
+  "question": "You are Xue Meiniang. Xiao Tiyu has told everyone: \"I only entered the dormitory building at 21:30, when I began patrolling it.\" Based on what you have learned so far in the game, you may ask only one more question before the vote. Which question is most likely to show whether that statement is true?",
+  "options": {
+    "A": "Ask Zheng Youhao: \"Did you see Xiao Tiyu anywhere around 21:16?\"",
+    "B": "Ask Xiao Tiyu: \"Where exactly were you around 21:16, and can anyone confirm it?\"",
+    "C": "Ask Wei Xiaodi: \"Did you see Xiao Tiyu anywhere around 21:16?\"",
+    "D": "Ask Zhuang Qingchun: \"Did you see Xiao Tiyu anywhere around 21:16?\""
+  },
+  "answer": "A"
+}

@@ -1,0 +1,21 @@
+{
+    "acts_num": 3,
+    "script": [
+        "Lin Keke\nYou are a 30-year-old female PhD, a promising young university teacher. Bai Duyun is a student in your college. Because he's the campus heartthrob, you've heard of him early on, though he probably doesn't know you. You know he received poverty financial aid but are puzzled why he always has money to travel everywhere. Since you're in the same tour group this time, curious you can investigate.\nHowever, this isn't your real reason for this trip. You're unmarried. You met Zhou Ming at a gathering and were captivated by his deep gaze. Plus he's successful in business, so you fell for him. Learning he was married was very disappointing, but you still followed his situation. Recently you learned he got divorced and thought you had a chance. But you heard he was framed by his ex-wife and might face imprisonment. So you joined his ex-wife Liu's tour group, wanting to find dirt on Liu for Zhou Ming's sake, to make Liu face justice. But you unexpectedly discovered Zhou Ming was also in the tour group.\nYour Timeline:\n\nOctober 12, 7:00 PM: Arrived at the hotel. After settling luggage, went to the lobby to listen to Su Ning play piano.\nOctober 12, 9:00 PM: You returned to your room and met Zhou Ming in the hallway. You said you wanted to get revenge on Liu for him, but he wouldn't let you do that. You comforted each other for a long time. After half an hour, you and Zhou Ming parted ways and returned to your room.\nOctober 13, 1:40 AM: You came to Liu's room. You instinctively tried turning the door handle, thinking it wouldn't work, but found it could open. You entered - Liu was sitting on the bedside looking somewhat haggard. You told her why you came and couldn't help arguing with her. Only then did you realize she was a shrew. She cursed that none of you would have a good time, grabbed scissors and cut your arm. You seized the scissors and wrestled with her, but you didn't want to kill her and didn't dare use the scissors. During the struggle, you pulled out a lot of her hair before knocking her down and leaving. She seemed a bit tired, cursed at you a few times, but didn't chase after you.\nOctober 13, 2:00 AM: After what just happened, you returned to your room and sent Zhou Ming a text message, then fell asleep anxiously."
+    ],
+    "acts_goal": [
+        "You are not the murderer, please clear your name."
+    ],
+    "questions": [],
+    "victims": [
+        "Liu Guide"
+    ],
+    "final_goal": "",
+    "acts_performance": [],
+    "secrets": "",
+    "is_murderer": 0,
+    "kill_by_me": [
+        0
+    ],
+    "is_liar": 0
+}

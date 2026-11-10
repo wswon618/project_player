@@ -1,0 +1,56 @@
+"""CLI: run one (variant, condition) episode.
+
+Example (dev case only, spec 16.4):
+  python -m detective_eig.run --variant LM01 --condition strategic
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+from dataclasses import asdict
+
+from .data import CONDITIONS, load_case
+from .llm import VLLMClient
+from .runner import RunConfig, Runner
+
+DEV_VARIANTS = ("LM01", "LM02")  # spec 15/16.4: same source case as the design example
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--variant", required=True)
+    ap.add_argument("--condition", required=True, choices=CONDITIONS)
+    ap.add_argument("--base_url", default="http://127.0.0.1:9999/v1")
+    ap.add_argument("--served_model", default="Qwen")
+    ap.add_argument("--model_id", default="Qwen/Qwen2.5-32B-Instruct-AWQ", help="recorded in the run config")
+    ap.add_argument("--out_root", default="logs_detective/runs")
+    ap.add_argument("--budget_multiplier", type=int, default=2)
+    ap.add_argument("--npc_visibility", choices=("private", "public"), default="private")
+    ap.add_argument("--no_wellplay", action="store_true")
+    ap.add_argument("--allow_non_dev", action="store_true",
+                    help="required to run anything other than the dev variants (validation runs are on hold)")
+    a = ap.parse_args()
+    if a.variant not in DEV_VARIANTS and not a.allow_non_dev:
+        raise SystemExit(f"{a.variant} is not a dev variant {DEV_VARIANTS}; validation runs are on hold (spec 16.4)")
+
+    case = load_case(a.variant, a.condition)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    outdir = os.path.join(a.out_root, f"{a.variant}_{a.condition}_{stamp}")
+    os.makedirs(outdir, exist_ok=True)
+    cfg = RunConfig(budget_multiplier=a.budget_multiplier, npc_visibility=a.npc_visibility,
+                    run_wellplay=not a.no_wellplay, model=a.model_id)
+    with open(os.path.join(outdir, "case.json"), "w", encoding="utf-8") as f:
+        json.dump({"variant": a.variant, "condition": a.condition, "detective": case.detective,
+                   "npcs": case.npcs, "transform_log": case.transform_log, "config": asdict(cfg)},
+                  f, ensure_ascii=False, indent=1)
+    backend = VLLMClient(a.base_url, a.served_model, os.path.join(outdir, "llm_calls.jsonl"))
+    summary = Runner(case, cfg, backend, outdir).run()
+    print(json.dumps({k: summary[k] for k in ("end_reason", "questions_used", "budget", "llm_calls", "elapsed_s")},
+                     ensure_ascii=False))
+    print("outdir:", outdir)
+
+
+if __name__ == "__main__":
+    main()

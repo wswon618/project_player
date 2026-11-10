@@ -1,0 +1,58 @@
+# detective_eig
+
+Implementation of `PLAYER_design_spec.md` (detective-centred case understanding
+and question EIG). The original PLAYER code (`main.py`, `Game_Framework.py`) is
+untouched.
+
+## Requirements
+
+- Python env with `vllm` (tested 0.19.1) and `openai` for running; `pytest` for tests.
+- One GPU for `Qwen/Qwen2.5-32B-Instruct-AWQ` (about 43 GB used with the settings below).
+- Data: `LiarMMG_50_data/` and the original `english/` (WellPlay questions for the original condition).
+
+## Run
+
+```bash
+# 1. model server (default GPU 1, port 9999)
+#    PYTHON=<python with vllm>  EXTRA_LD_PATH=<conda env>/lib  (only if libstdc++ lacks CXXABI_1.3.15)
+tmux new-session -d -s player -n vllm "PYTHON=python bash detective_eig/serve_vllm.sh"
+
+# 2. one episode (dev variants LM01/LM02 only unless --allow_non_dev)
+HF_HUB_OFFLINE=1 python -m detective_eig.run --variant LM01 --condition strategic
+#   --condition original | fixed | strategic
+#   --npc_visibility private|public   --budget_multiplier 2   --no_wellplay
+
+# 3. tests (no server needed)
+python -m pytest -q -p no:cacheprovider detective_eig/tests
+
+# 4. offline validation of the NPC policy checker on logged runs (needs the server)
+python -m detective_eig.replay_policy --runs 'logs_detective/runs/LM0*'
+```
+
+## Modules (spec 13)
+
+| spec module | file |
+|---|---|
+| turn runner, budget, termination | `runner.py` (`Runner.run`) |
+| detective prompts / JSON contract | `prompts.py` (`DETECTIVE_SYSTEM`, `ASK_CONTRACT`) |
+| question translation & range check | `runner.py` (`judge:translate`) + `validate.validate_ask` (target) |
+| NPC responder (honest / murderer / fixed liar / strategic liar) | `runner.py` (`_npc_reply`), `prompts.py` |
+| NPC policy check (judge statements + code quote verification, record-only) | `policy.py`, offline validation `replay_policy.py` |
+| hypothesis recorder / checker | `validate.py` |
+| EIG calculator, reference Bayes | `eig.py` |
+| final evaluator | `scoring.py` (murderer, additional liar, secret), `wellplay.py` |
+| data / conditions | `data.py` |
+
+## Outputs (`logs_detective/runs/<variant>_<condition>_<time>/`)
+
+- `case.json` — condition, detective, NPCs, script transforms applied
+- `turns.jsonl` — per turn: ASK output (frozen before the answer), EIG, question
+  program, NPC reply, extracted answer, policy check (env only), match,
+  reference Bayes posterior, detective's own update
+- `finish.json` — FINISH output and attempts
+- `wellplay.json` — WellPlay items and scores (common vs condition-specific)
+- `summary.json` — end reason, budget use, call counts, scores
+- `llm_calls.jsonl` — every prompt/reply (audit)
+
+Fields ending in `_env_only` contain environment knowledge and must not be fed
+back to the detective.

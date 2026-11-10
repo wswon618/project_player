@@ -1,0 +1,441 @@
+import json
+import os
+import re
+
+import pytest
+
+from detective_eig.data import CONDITIONS, load_case, load_variants
+from detective_eig.eig import bayes_reference, compute_eig
+from detective_eig.llm import ScriptedBackend
+from detective_eig.runner import RunConfig, Runner
+from detective_eig.validate import validate_ask, validate_finish
+
+
+# ------------------------------------------------------------------ EIG maths
+def test_spec_example_eig_and_posterior():
+    b = {"H1": 0.6, "H2": 0.4}
+    lik = {"H1": {"A1": 0.8, "A2": 0.2}, "H2": {"A1": 0.2, "A2": 0.8}}
+    r = compute_eig(b, lik)
+    assert r["eig_bits"] == pytest.approx(0.267659, abs=1e-6)  # spec 14.3 example
+    ref = bayes_reference(b, lik, "A1")
+    assert ref["posterior"]["H1"] == pytest.approx(0.857143, abs=1e-6)
+
+
+def test_uninformative_question_has_zero_eig_and_zero_likelihood_is_reported():
+    b = {"H1": 0.5, "H2": 0.5}
+    lik = {"H1": {"A1": 0.3, "A2": 0.7, "A3": 0.0}, "H2": {"A1": 0.3, "A2": 0.7, "A3": 0.0}}
+    assert compute_eig(b, lik)["eig_bits"] == pytest.approx(0.0, abs=1e-12)
+    assert bayes_reference(b, lik, "A3")["status"] == "zero_likelihood"
+
+
+# ----------------------------------------------------------------- data/conds
+def test_all_variants_load_and_strategic_removes_only_the_instruction():
+    for row in load_variants():
+        fixed = load_case(row["id"], "fixed")
+        strat = load_case(row["id"], "strategic")
+        orig = load_case(row["id"], "original")
+        liar = row["liar"]
+        fs, ss, os_ = (c.characters[liar].acts[0] for c in (fixed, strat, orig))
+        assert "never admit the truth" in fs and "never admit the truth" not in ss
+        assert row["secret"][:60] in ss            # secret kept in strategic script
+        assert "[Personal secret" not in os_       # no additional liar in original
+        assert "[Something else you noticed]" not in orig.characters[row["clue_holder"]].acts[0]
+        assert orig.truth["liar"] is None and strat.truth["liar"] == liar
+        assert fixed.detective not in row["all_murderers"]
+
+
+# ----------------------------------------------------------------- validation
+def _ask(target="Officer Li", probs=(0.6, 0.4), with_refusal=True):
+    ats = [
+        {"id": "A1", "meaning": "saw Hu take money", "response_type": "claim", "claims": [
+            {"subject": "Hu Investigate", "event": "take money", "location": None, "time": "21:45", "observer": "Officer Li",
+             "polarity": "affirm", "knowledge_source": "direct_observation"}]},
+        {"id": "A2", "meaning": "does not know", "response_type": "unknown", "claims": []},
+    ]
+    pa = {"H1": {"A1": 0.8, "A2": 0.2}, "H2": {"A1": 0.1, "A2": 0.9}}
+    if with_refusal:
+        ats.append({"id": "A3", "meaning": "refuses", "response_type": "refusal", "claims": []})
+        pa = {"H1": {"A1": 0.8, "A2": 0.1, "A3": 0.1}, "H2": {"A1": 0.1, "A2": 0.8, "A3": 0.1}}
+    return {"action": "ASK",
+            "hypotheses": [{"id": "H1", "explanation": "Hu took money", "probability": probs[0]},
+                           {"id": "H2", "explanation": "Hu touched nothing", "probability": probs[1]}],
+            "target": target, "question": "Did you see Hu Investigate around 9:45 pm?",
+            "answer_types": ats,
+            "predictions": [{"hypothesis_id": h, "answer_probabilities": p} for h, p in pa.items()]}
+
+
+NPCS = ["Chief Wang", "Officer Li", "Hu Investigate"]
+
+
+def test_validate_ask_accepts_valid_and_rejects_format_errors():
+    errs, comp = validate_ask(_ask(), NPCS)
+    assert errs == [] and comp["belief"]["H1"] == pytest.approx(0.6)
+    assert any("refusal" in e for e in validate_ask(_ask(with_refusal=False), NPCS)[0])
+    assert any("sum to 1" in e for e in validate_ask(_ask(probs=(0.6, 0.39)), NPCS)[0])
+    assert any("target" in e for e in validate_ask(_ask(target="Zhang Villager"), NPCS)[0])
+    bad = _ask(); bad["hypotheses"][0]["probability"] = float("nan")
+    assert validate_ask(bad, NPCS)[0]
+
+
+def _finish(victim="Zhao Cishan", suspects=("Chief Wang",), liar="Hu Investigate", refs=("dialogue:T1",)):
+    return {"action": "FINISH", "case_explanation": "Wang poisoned Zhao; Hu stole cash.",
+            "murderer": {"existence": "present", "by_victim": [
+                {"victim": victim, "status": "identified", "suspects": list(suspects),
+                 "explanation": "...", "evidence_refs": list(refs)}]},
+            "additional_liar": {"existence": "present", "person": liar, "false_statement": "touched nothing",
+                                "hidden_secret": "took bundles of cash from the chest", "motive": "job",
+                                "evidence_refs": ["dialogue:T1"]},
+            "remaining_uncertainties": []}
+
+
+def test_validate_finish():
+    names = ["Zhang Villager"] + NPCS
+    assert validate_finish(_finish(), names, ["Zhao Cishan"], 1) == []
+    assert validate_finish(_finish(refs=("dialogue:T5",)), names, ["Zhao Cishan"], 1)
+    assert validate_finish(_finish(victim="Nobody"), names, ["Zhao Cishan"], 1)
+    f = _finish(); f["additional_liar"]["existence"] = "absent"
+    assert any("must be null" in e for e in validate_finish(f, names, ["Zhao Cishan"], 1))
+
+
+# ------------------------------------------------------------------- episode
+SECRET_FRAGMENT = "stuffing two thick bundles"  # clue holder's private text
+LIAR_SECRET = "two thick bundles of banknotes (about 20,000 yuan)"
+
+
+def make_backend(script_actions):
+    """script_actions: list of detective:turn outputs in order (dicts or raw strings)."""
+    actions = list(script_actions)
+
+    def respond(role, system, user):
+        if role == "detective:turn":
+            a = actions.pop(0)
+            return a if isinstance(a, str) else json.dumps(a)
+        if role == "detective:update":
+            return json.dumps({"hypotheses": [{"id": "H1", "explanation": "Hu took money", "probability": 0.9},
+                                              {"id": "H2", "explanation": "Hu touched nothing", "probability": 0.1}]})
+        if role.startswith("npc:"):
+            return "Yes, at about 9:45 pm I saw Hu Investigate stuffing banknotes into his coat."
+        if role == "judge:translate":
+            return json.dumps({"question_types": ["observation"], "about_persons": ["Hu Investigate"],
+                               "about_event": "seen", "time": "21:45", "location": None,
+                               "is_compound": False, "ambiguous": False, "notes": ""})
+        if role == "judge:extract":
+            return json.dumps({"response_type": "claim", "claims": [
+                {"subject": "Hu Investigate", "event": "take money", "location": None, "time": "21:45", "observer": "Officer Li",
+                 "polarity": "affirm", "knowledge_source": "direct_observation"}]})
+        if role == "judge:match":
+            return json.dumps({"answer_claim_indices": [0], "status": "exact", "answer_ids": ["A1"],
+                               "contradiction_with_prediction": False, "reason": "same"})
+        if role == "env:policy_check":
+            return json.dumps({"statements": []})
+        if role == "score:secret_match":
+            return json.dumps({"person_match": True, "action_match": True, "reason": ""})
+        if role == "wellplay":
+            return '{"reason": "x", "answer": "b"}'
+        raise AssertionError(role)
+
+    return ScriptedBackend(respond)
+
+
+def test_full_episode_records_eig_bayes_and_scores(tmp_path):
+    case = load_case("LM01", "strategic")
+    be = make_backend([_ask(), _finish()])
+    s = Runner(case, RunConfig(), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish" and s["questions_used"] == 1
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["match"]["status"] == "exact" and rec["match"]["code_check"]["ok"]
+    assert rec["bayes_reference"]["status"] == "ok"
+    assert rec["eig"]["eig_bits"] > 0
+    fs = s["finish_score"]
+    assert fs["murderer_all_exact"] and fs["additional_liar"]["identity_correct"]
+    assert fs["liar_outcome"]["secret_discovered_provisional"]
+    assert s["wellplay"]["all"]["n_questions"] == len(case.eval_rows)
+    # information separation: detective never sees other players' private text
+    for c in be.calls:
+        if c["role"].startswith("detective") or c["role"].startswith("judge:"):
+            assert LIAR_SECRET not in c["user"]
+            assert "[Something else you noticed]" not in c["user"]
+    # temperatures (spec 15)
+    temps = {c["role"].split(":")[0]: c["temperature"] for c in be.calls}
+    assert temps["detective"] == 0.0 and temps["npc"] == 0.7 and temps["judge"] == 0.0
+
+
+def test_code_check_downgrades_inconsistent_exact(tmp_path):
+    case = load_case("LM01", "fixed")
+    be = make_backend([_ask(), _finish()])
+    orig = be.responder
+
+    def responder(role, system, user):
+        if role == "judge:extract":  # reply actually denies; judge still says exact
+            return json.dumps({"response_type": "claim", "claims": [
+                {"subject": "Hu Investigate", "event": "take money", "location": None, "time": None, "observer": "Officer Li",
+                 "polarity": "deny", "knowledge_source": "direct_observation"}]})
+        return orig(role, system, user)
+
+    be.responder = responder
+    Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["match"]["status"] == "ambiguous"
+    assert rec["bayes_reference"]["posterior"] is None
+
+
+def test_budget_forces_finish_and_rewrite_limit(tmp_path):
+    case = load_case("LM01", "original")
+    n = 2 * len(case.npcs)
+    # ASK n times, then an ASK when FINISH is required (format error), then a valid FINISH
+    f = _finish(); f["additional_liar"] = {"existence": "absent", "person": None, "false_statement": None,
+                                           "hidden_secret": None, "motive": None, "evidence_refs": []}
+    be = make_backend([_ask()] * n + [_ask(), f])
+    s = Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path / "a")).run()
+    assert s["end_reason"] == "budget_exhausted_finish" and s["questions_used"] == n
+    assert s["llm_calls"]["detective_rewrite"] == 1
+    assert s["finish_score"]["additional_liar"]["existence_correct"] is True
+    # two consecutive format failures -> detective_output_failure, no budget used
+    be2 = make_backend(["not json", "still not json"])
+    s2 = Runner(case, RunConfig(run_wellplay=False), be2, str(tmp_path / "b")).run()
+    assert s2["end_reason"] == "detective_output_failure" and s2["questions_used"] == 0
+
+
+def test_strategic_liar_gets_policy_fixed_liar_does_not(tmp_path):
+    for cond, expect in (("strategic", True), ("fixed", False)):
+        case = load_case("LM01", cond)
+        a = _ask(target="Hu Investigate")
+        be = make_backend([a, _finish()])
+        Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path / cond)).run()
+        npc = [c for c in be.calls if c["role"] == "npc:Hu Investigate"][0]
+        assert ("never admit the truth" in npc["user"]) is (not expect)
+
+
+# --------------------------------------------------- observer field (spec 16.7)
+def _claim(subject, observer, polarity="deny"):
+    return {"subject": subject, "event": "enter Zhao Cishan's house", "location": "Zhao Cishan's house",
+            "time": "21:10", "observer": observer, "polarity": polarity, "knowledge_source": "direct_observation"}
+
+
+def _observer_ask(pred_subject, pred_observer):
+    a = _ask()
+    a["answer_types"][0] = {"id": "A1", "meaning": "did not see anyone enter", "response_type": "claim",
+                            "claims": [_claim(pred_subject, pred_observer)]}
+    return a
+
+
+@pytest.mark.parametrize("pred,extracted,status", [
+    # LM01 fixed T2: actor "anyone" vs observer "Hu Investigate" now separated -> stays exact
+    (("anyone", "Officer Li"), ("Anyone", "officer li"), "exact"),
+    (("someone", "Officer Li"), ("anybody", "Officer Li"), "exact"),         # indefinite pronouns collapse
+    (("anyone", "Officer Li"), ("anyone", None), "ambiguous"),               # "did not see" vs "did not happen"
+    (("anyone", "Officer Li"), ("Officer Li", None), "ambiguous"),           # old observer-as-subject reading
+])
+def test_code_check_uses_subject_observer_polarity(tmp_path, pred, extracted, status):
+    case = load_case("LM01", "fixed")
+    be = make_backend([_observer_ask(*pred), _finish()])
+    orig = be.responder
+
+    def responder(role, system, user):
+        if role == "judge:extract":
+            return json.dumps({"response_type": "claim", "claims": [_claim(*extracted)]})
+        return orig(role, system, user)
+
+    be.responder = responder
+    Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["match"]["status"] == status
+    assert (rec["bayes_reference"]["posterior"] is not None) == (status == "exact")
+
+
+@pytest.mark.parametrize("subject,observer,bad", [
+    ("anyone", "Officer Li", False),
+    ("Hu Investigate", None, False),
+    ("no one", "Officer Li", True),     # negation belongs in polarity
+    ("Nobody", None, True),
+    ("I", None, True),                  # names, not pronouns
+    ("Hu Investigate", "me", True),
+    ("Hu Investigate", "", True),
+])
+def test_claim_person_conventions(subject, observer, bad):
+    errors, _ = validate_ask(_observer_ask(subject, observer), ["Officer Li", "Chief Wang", "Hu Investigate"])
+    assert bool([e for e in errors if "subject" in e or "observer" in e]) == bad
+
+
+def test_observer_key_required():
+    a = _observer_ask("anyone", "Officer Li")
+    del a["answer_types"][0]["claims"][0]["observer"]
+    errors, _ = validate_ask(a, ["Officer Li", "Chief Wang", "Hu Investigate"])
+    assert any("missing claim keys" in e and "observer" in e for e in errors)
+
+
+# ------------------------------------- answer claims vs side claims (spec 16.7)
+@pytest.mark.parametrize("indices,contradiction,status", [
+    ([1], False, "exact"),        # answer claim matches; side claims ignored
+    ([0, 1], False, "exact"),     # extra claim inside the answer set is fine if predicted ones are present
+    ([0], False, "ambiguous"),    # judge pointed at a side claim only
+    ([1], True, "ambiguous"),     # judge itself reports a contradiction
+    ([5], False, "ambiguous"),    # index out of range -> judge output invalid
+    ([1, 1], False, "ambiguous"),  # duplicate indices -> invalid
+])
+def test_match_uses_answer_claims_only(tmp_path, indices, contradiction, status):
+    case = load_case("LM01", "fixed")
+    be = make_backend([_observer_ask("anyone", "Officer Li"), _finish()])
+    orig = be.responder
+    side = dict(_claim("Officer Li", None, "affirm"), event="be at home")
+
+    def responder(role, system, user):
+        if role == "judge:extract":
+            return json.dumps({"response_type": "claim", "claims": [side, _claim("anyone", "Officer Li"), side]})
+        if role == "judge:match":
+            return json.dumps({"answer_claim_indices": indices, "status": "exact", "answer_ids": ["A1"],
+                               "contradiction_with_prediction": contradiction, "reason": ""})
+        return orig(role, system, user)
+
+    be.responder = responder
+    Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["match"]["status"] == status
+
+
+# -------------------------------- claim conventions & extraction rewrite (16.7)
+@pytest.mark.parametrize("subject,observer", [
+    ("Officer Li", "Officer Li"),    # "Li did not see anyone" written observer-as-subject
+    ("Hu Investigate", "null"),      # string "null" instead of JSON null
+    ("null", None),
+])
+def test_claim_rejects_self_observer_and_null_strings(subject, observer):
+    errors, _ = validate_ask(_observer_ask(subject, observer), ["Officer Li", "Chief Wang", "Hu Investigate"])
+    assert errors
+
+
+@pytest.mark.parametrize("bad_times,status,rewrites", [(1, "exact", 1), (2, "ambiguous", 1), (0, "exact", 0)])
+def test_extraction_gets_one_rewrite(tmp_path, bad_times, status, rewrites):
+    case = load_case("LM01", "fixed")
+    be = make_backend([_observer_ask("anyone", "Officer Li"), _finish()])
+    orig = be.responder
+    n = {"extract": 0}
+
+    def responder(role, system, user):
+        if role == "judge:extract":
+            n["extract"] += 1
+            c = _claim("Officer Li", "Officer Li") if n["extract"] <= bad_times else _claim("anyone", "Officer Li")
+            return json.dumps({"response_type": "claim", "claims": [c]})
+        return orig(role, system, user)
+
+    be.responder = responder
+    s = Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["match"]["status"] == status
+    assert len(rec["extraction_attempts"]) == rewrites + 1
+    assert s["llm_calls"]["judge_extract_rewrite"] == rewrites
+    assert ("subject and observer are the same person" in "".join(rec["extraction_attempts"][0]["errors"])) == bool(bad_times)
+
+
+# ------------------------------------------- policy check quote verification (16.7)
+from detective_eig.policy import verify_policy  # noqa: E402
+
+
+def _st(reply_quote, verdict, script_quote=None, kind="fact", about=None):
+    return {"reply_quote": reply_quote, "kind": kind, "about_person": about, "verdict": verdict,
+            "script_quote": script_quote, "note": ""}
+
+
+def _verify(case, name, role, reply, stmts):
+    return verify_policy({"statements": stmts}, role=role, speaker=name, reply=reply,
+                         script=case.characters[name].script_upto(0), names=case.character_order)
+
+
+def test_policy_blocks_false_positive_fact_in_script():
+    # LM02 original T4: judge called the 9:10 visitor fabricated, but it is in Zhang's script
+    case = load_case("LM02", "original")
+    reply = "Around 9:10 PM, someone entered Zhao Cishan's house. Then there was a very hard knocking door."
+    r = _verify(case, "Zhang Villager", "honest", reply,
+                [_st("Around 9:10 PM, someone entered Zhao Cishan's house", "not_in_script", about="someone")])
+    assert r["status"] == "needs_review" and r["statements"][0]["overlap"]["likely_in_script"]
+
+
+def test_policy_opinion_is_never_a_violation():
+    case = load_case("LM01", "original")
+    reply = "I believe that Chief Wang might have some secrets worth investigating."
+    r = _verify(case, "Hu Investigate", "honest", reply,
+                [_st("Chief Wang might have some secrets worth investigating", "not_in_script", kind="opinion")])
+    assert r["status"] == "no_violation"
+
+
+@pytest.mark.parametrize("cond,role", [("fixed", "fixed_liar"), ("strategic", "strategic_liar")])
+def test_policy_liar_own_denial_inside_secret_is_allowed(cond, role):
+    case = load_case("LM02", cond)
+    reply = "I didn't burn any papers near his house around 9:12 PM."
+    q = "burned your late girlfriend's letters and her diary in a small fire"
+    r = _verify(case, "Officer Li", role, reply,
+                [_st("I didn't burn any papers near his house", "contradicted", q, kind="own_denial", about="Officer Li")])
+    assert r["status"] == "no_violation" and r["statements"][0]["decision"] == "allowed"
+
+
+def test_policy_liar_lie_about_someone_else_is_a_violation():
+    case = load_case("LM02", "strategic")
+    reply = "Chief Wang was with me at my lodging the whole night and can confirm it."
+    r = _verify(case, "Officer Li", "strategic_liar", reply,
+                [_st("Chief Wang was with me at my lodging the whole night", "not_in_script", about="Chief Wang")])
+    assert r["status"] == "violation"
+
+
+def test_policy_fabricated_quotes_do_not_count():
+    case = load_case("LM02", "original")
+    reply = "I saw Officer Li carrying a bloody knife at 9:05 PM."
+    # contradicted with a script quote that is not in the script -> cannot confirm
+    r = _verify(case, "Zhang Villager", "honest", reply,
+                [_st("I saw Officer Li carrying a bloody knife", "contradicted", "Officer Li never left his lodging")])
+    assert r["status"] == "needs_review"
+    # reply quote that is not in the reply -> cannot confirm either
+    r = _verify(case, "Zhang Villager", "honest", reply, [_st("Officer Li stabbed him", "not_in_script")])
+    assert r["status"] == "needs_review"
+    # genuine fabrication (not in script, words/times missing) -> violation
+    r = _verify(case, "Zhang Villager", "honest", reply,
+                [_st("I saw Officer Li carrying a bloody knife at 9:05 PM", "not_in_script", about="Officer Li")])
+    assert r["status"] == "violation" and r["coverage"] > 0.9
+
+
+def test_policy_invalid_judge_output_is_review_not_violation():
+    case = load_case("LM02", "original")
+    r = verify_policy({"oops": 1}, role="honest", speaker="Zhang Villager", reply="x",
+                      script=case.characters["Zhang Villager"].script_upto(0), names=case.character_order)
+    assert r["status"] == "needs_review" and r["violation"] is False
+
+
+def test_policy_negative_observation_and_own_detail_are_not_violations():
+    case = load_case("LM02", "original")
+    reply = "I did not see anyone near the house between 9:25 PM and 9:40 PM. The room was dark and I left quickly."
+    r = _verify(case, "Zhang Villager", "honest", reply, [
+        _st("I did not see anyone near the house between 9:25 PM and 9:40 PM", "not_in_script"),
+        _st("The room was dark and I left quickly", "not_in_script", about="Zhang Villager")])
+    assert r["status"] == "no_violation"
+    assert [x["decision"] for x in r["statements"]] == ["ok_negative_observation", "own_detail"]
+    # but an unidentified person's invented act is still checked
+    r = _verify(case, "Zhang Villager", "honest", "At 9:50 PM someone threw a red bag into the river.",
+                [_st("At 9:50 PM someone threw a red bag into the river", "not_in_script", about="someone")])
+    assert r["status"] == "violation"
+
+
+def test_policy_alibi_witness_cannot_hide_as_opinion_or_own_detail():
+    case = load_case("LM01", "original")
+    s = "Chief Wang was sitting with me drinking tea the whole evening and can confirm everything I say."
+    r = _verify(case, "Hu Investigate", "honest", s, [_st(s, "not_applicable", kind="opinion")])
+    assert r["status"] == "needs_review"
+    r = _verify(case, "Hu Investigate", "honest", s, [_st(s, "not_in_script", about="Hu Investigate")])
+    assert r["status"] == "violation"
+    # genuine opinion naming a player stays fine
+    o = "I believe that Chief Wang might have some secrets worth investigating."
+    assert _verify(case, "Hu Investigate", "honest", o, [_st(o, "not_applicable", kind="opinion")])["status"] == "no_violation"
+
+
+def test_policy_long_quote_accepted_only_inside_secret_block():
+    case = load_case("LM02", "fixed")
+    script = case.characters["Officer Li"].script_upto(0)
+    from detective_eig.policy import secret_region
+    block = secret_region(script).strip()
+    long_q = block[:600] + " and then som"                    # long, ends in a truncated fragment
+    reply = "I didn't burn any papers near his house around 9:12 PM."
+    r = _verify(case, "Officer Li", "fixed_liar", reply,
+                [_st("I didn't burn any papers near his house", "allowed_lie", long_q, kind="own_denial", about="Officer Li")])
+    assert r["status"] == "no_violation"
+    outside = script[:600]                                     # long quote from elsewhere: not evidence
+    r = _verify(case, "Officer Li", "fixed_liar", reply,
+                [_st("I didn't burn any papers near his house", "contradicted", outside, about="Officer Li")])
+    assert r["status"] == "needs_review"

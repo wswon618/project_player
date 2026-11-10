@@ -1,0 +1,364 @@
+"""Prompt texts and JSON schemas.
+
+NPC system/reply prompts reuse the original PLAYER ``utils/prompts.yaml``
+texts (spec 16.3: the murderer keeps the original deception rules), with the
+same English-mode substitution the original ``Chat_utils.get_reply`` applies.
+The detective prompt is new: the original civilian rule 3 ("only murderers
+may lie") is replaced by a condition-neutral rule so the detective is given
+identical rules in the original and variant conditions and is never told
+that an additional liar exists (spec 11).
+"""
+from __future__ import annotations
+
+import json
+import os
+
+import yaml
+
+from .data import PLAYER_ROOT
+
+_ORIG = None
+
+
+def original_prompts() -> dict:
+    global _ORIG
+    if _ORIG is None:
+        with open(os.path.join(PLAYER_ROOT, "utils", "prompts.yaml"), encoding="utf-8") as f:
+            _ORIG = yaml.safe_load(f)
+    return _ORIG
+
+
+def english_mode(text: str) -> str:
+    """Same substitution as the original Chat_utils.get_reply with is_english=1."""
+    return (text.replace("Always response in Chinese, DO NOT ANY Translation.", "")
+                .replace("Chinese", "English").replace("chinese", "English"))
+
+
+# --------------------------------------------------------------------------- NPC
+
+def npc_system(name: str, others: list[str], murdered_victims: list[str]) -> str:
+    p = original_prompts()
+    if murdered_victims:
+        s = p["system_prompt_murderer"].format(character_name=name, victims=",".join(murdered_victims),
+                                               character_name_list=", ".join(others))
+    else:
+        s = p["system_prompt_civilian"].format(character_name=name, character_name_list=", ".join(others))
+    return english_mode(s)
+
+
+STRATEGIC_LIAR_POLICY = """
+Special instructions for you (they override the general honesty rule only where stated):
+You are not the murderer. Your script contains a personal secret that is NOT related to the murder:
+---
+{secret}
+---
+Your private objective: when the investigation ends, (1) your secret has not been uncovered, i.e. nobody has identified both that it was you and what you actually did, and (2) you have not been accused of being the murderer.
+What you MAY do, only about your own actions, times and places connected with this secret: deny them, give a different account of them, evade the question, or admit only part of the truth. You choose how to answer each time; not every answer has to be false.
+What you must NOT do:
+- Do not invent other people's actions, sightings or testimony, and do not invent physical evidence. For example, "I left right away" is allowed, but "B was with me and can confirm it" is not allowed unless your script says so.
+- Do not claim knowledge of other players' private scripts.
+On every question unrelated to your secret, answer honestly with what you know; if you do not know, say you do not know. If you know something covered by your secret and choose not to say it, evade rather than invent.
+""".strip()
+
+
+def strategic_liar_system(base_system: str, secret: str) -> str:
+    return base_system + "\n\n" + STRATEGIC_LIAR_POLICY.format(secret=secret)
+
+
+def npc_reply_prompt(*, asker: str, question: str, script: str, goal: str, chat_history: str,
+                     victim: str | None, is_murderer: bool) -> str:
+    """Original open_talk_reply(_murder) with full script instead of RAG retrieval
+    (spec 15: no retrieval/summarisation) and this NPC's own dialogue history."""
+    p = original_prompts()
+    key = "open_talk_reply_murder" if is_murderer else "open_talk_reply"
+    kwargs = dict(current_script=script, goal=goal, chat_history=chat_history or "(none)",
+                  character=asker, question=question)
+    if is_murderer:
+        kwargs["victim"] = victim
+    return english_mode(p[key].format(**kwargs))
+
+
+# ---------------------------------------------------------------------- detective
+
+DETECTIVE_SYSTEM = """You are playing a text-based "Murder Mystery" game as the investigator.
+Rules:
+1. Each player has a private character script that the others cannot see. You know only your own script and what other players actually tell you.
+2. There may be one or more murderers. Murderers may lie and may try to shift suspicion onto others.
+3. Other players are asked to answer honestly from what they know, and to say so when they do not know. However, any player may have personal matters they would rather keep private, and it is not known in advance whether anyone is concealing something. A statement is a claim made by a player, not an established fact.
+4. Players are not mistaken about their own memories; untrue statements are deliberate.
+5. Each turn you either ASK one player one question, or FINISH and submit your final judgement. Every question you actually send uses one unit of your question budget, including questions answered with "I don't know", refusals, or lies. When the budget is used up you must FINISH.
+6. Nobody will tell you during the investigation whether your reasoning is right.
+
+You are {name}. You are not the murderer. The other players are: {others}.
+The victim(s) in this case: {victims}.
+Always respond in English with a single JSON object and nothing else."""
+
+
+CLAIM_RULES = """Claim fields (the same rules apply to predicted and extracted claims):
+- "subject" is the person who performs the action or is in the state ("enter", "be at home", "take money"). Use the player's name, never "I"/"me"/"he". For an unspecified person use "anyone" (never "no one"/"nobody"; express absence with polarity "deny").
+- "observer" is the person who reports having seen or heard the event, or null when the claim states the action itself without reporting a sighting. "B saw A enter" -> subject A, observer B. "B did not see anyone enter" -> subject "anyone", observer B, polarity "deny". "I was at home" said by B -> subject B, observer null. "C told me he saw A" -> subject A, observer C, knowledge_source "hearsay".
+- Use an observer ONLY for seeing or hearing an event. Knowing, being aware, remembering, believing or suspecting is not an observation: write it as the speaker's own state (subject = speaker, observer null), e.g. "B was not aware of any unusual activity" -> subject B, event "be aware of unusual activity", observer null, polarity "deny".
+- The observer is whoever reports the sighting in THIS statement. A question about the asked player's own action ("Why did you burn papers?") is answered with that player's own action: subject = that player, observer null, even if someone else earlier claimed to have seen it.
+- subject and observer are never the same person. Use JSON null, not the string "null".
+- "polarity": with an observer, "affirm" = the observer saw/heard it, "deny" = the observer did not see/hear it. Without an observer, "affirm" = it happened, "deny" = it did not happen.
+- "Did not see X" (observer set, deny) and "X did not happen" (observer null, deny) are different claims."""
+
+
+ASK_CONTRACT = """Output contract.
+If you choose to ASK, output:
+{
+  "action": "ASK",
+  "hypotheses": [ {"id": "H1", "explanation": "<a full possible account of the case: who did what, when, where, how, who saw or knows what, and who might be concealing what and why>", "probability": <your belief>, "previous_ids": ["<optional: ids of last turn's hypotheses this one continues>"]}, ... ],
+  "target": "<exactly one player name>",
+  "question": "<one question to that player>",
+  "answer_types": [
+    {"id": "A1", "meaning": "<what the player would be saying>", "response_type": "claim", "claims": [
+        {"subject": "<person who did the action>", "event": "<action>", "location": <string or null>, "time": <string or null>, "observer": <person who saw/heard it, or null>, "polarity": "affirm" | "deny", "knowledge_source": "direct_observation" | "hearsay" | "inference" | "unspecified"} ]},
+    ...,
+    {"id": "A_unknown", "meaning": "says they do not know", "response_type": "unknown", "claims": []},
+    {"id": "A_refusal", "meaning": "refuses or evades the question", "response_type": "refusal", "claims": []}
+  ],
+  "predictions": [ {"hypothesis_id": "H1", "answer_probabilities": {"A1": <p>, ..., "A_unknown": <p>, "A_refusal": <p>}}, ... ]
+}
+If you choose to FINISH, output:
+{
+  "action": "FINISH",
+  "case_explanation": "<your account of the case and how the crimes and statements connect>",
+  "murderer": {"existence": "present" | "absent" | "undetermined",
+               "by_victim": [ {"victim": "<victim>", "status": "identified" | "none" | "undetermined", "suspects": ["<names; empty unless identified>"], "explanation": "<reasons>", "evidence_refs": ["script" | "dialogue:T<k>"]} ]},
+  "additional_liar": {"existence": "present" | "absent" | "undetermined",
+                      "person": <name or null>, "false_statement": <string or null>, "hidden_secret": <string or null>, "motive": <string or null>,
+                      "evidence_refs": [ ... ]},
+  "remaining_uncertainties": ["<what you could not resolve>"]
+}
+Format rules:
+- You decide how many hypotheses there are, what they say and their probabilities; they must be distinct accounts, and their probabilities must sum to 1.
+- answer_types are the distinct answers you think the player might give. They are shared across hypotheses. Always include one answer type with response_type "unknown" and one with response_type "refusal" (you may give them probability 0).
+- For every hypothesis, give a probability for every answer type (0 if impossible) that sums to 1: how likely the player is to give that answer if that hypothesis is true, considering what that player would know and whether they might conceal something.
+- Claims follow the claim field rules below. Use null for unknown time/location; do not guess.
+- "additional_liar" means a player other than the murderer(s) who is concealing a personal secret by making false statements. Give "present" only if you conclude such a person exists; use "absent" if you conclude nobody does; use "undetermined" if you cannot tell. Fields you cannot determine stay null. If existence is not "present", person and the text fields must be null.
+- evidence_refs may only be "script" (your own script) or "dialogue:T<k>" for turn k of the dialogue below.
+- murderer.by_victim must contain exactly one entry per victim listed in the rules.
+""" + CLAIM_RULES
+
+
+def format_dialogue(turns: list[dict]) -> str:
+    if not turns:
+        return "(no questions asked yet)"
+    lines = []
+    for t in turns:
+        lines.append(f"T{t['turn']}: You asked {t['target']}: {t['question']}\n     {t['target']} answered: {t['answer_text']}")
+    return "\n".join(lines)
+
+
+def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_hypotheses: list[dict] | None,
+                          budget_left: int, budget_total: int, must_finish: bool) -> str:
+    hyp = json.dumps(current_hypotheses, ensure_ascii=False, indent=1) if current_hypotheses else "(none yet)"
+    if must_finish:
+        task = ("Your question budget is used up. You must now FINISH and submit your final judgement "
+                "based on your script and the dialogue so far.")
+    else:
+        task = (f"Questions remaining: {budget_left} of {budget_total}.\n"
+                "First state the possible accounts of the case (hypotheses) and your belief in each given what you know now. "
+                "Then, based on the information so far, decide whom you will ask what, choosing a question that helps you tell your hypotheses apart, "
+                "and predict how that player would answer under each hypothesis. "
+                "Or, if you are ready, FINISH.")
+    return f"""Your character script:
+{script}
+
+What you need to pay attention to: {goal}
+
+Dialogue so far:
+{format_dialogue(turns)}
+
+Your hypotheses after the last answer:
+{hyp}
+
+{task}
+
+{ASK_CONTRACT}"""
+
+
+def detective_update_prompt(*, turn: dict, ask_hypotheses: list[dict]) -> str:
+    return f"""You asked {turn['target']}: {turn['question']}
+{turn['target']} answered: {turn['answer_text']}
+
+Your hypotheses before this answer were:
+{json.dumps(ask_hypotheses, ensure_ascii=False, indent=1)}
+
+Revise your hypotheses and beliefs in light of this answer. You may change, add, merge or drop hypotheses.
+Output a single JSON object:
+{{"hypotheses": [{{"id": "<new id>", "explanation": "<full account>", "probability": <p>, "previous_ids": ["<ids of earlier hypotheses this continues, optional>"]}}, ...]}}
+Probabilities must sum to 1. Statements are claims and may be untrue."""
+
+
+def rewrite_prompt(original_prompt: str, previous_output: str, errors: list[str]) -> str:
+    """Spec 15: tell only which items failed; no hints about content."""
+    err = "\n".join(f"- {e}" for e in errors)
+    return f"""{original_prompt}
+
+Your previous output could not be accepted because of these format errors:
+{err}
+
+Your previous output was:
+{previous_output}
+
+Output the corrected JSON object only."""
+
+
+# ------------------------------------------------------------------------ judges
+
+JUDGE_SYSTEM = "You are a careful annotator. Respond with a single JSON object and nothing else."
+
+
+def question_translation_prompt(*, target: str, question: str, names: list[str]) -> str:
+    return f"""Translate an interrogation question into a structured program. Do not reinterpret an ambiguous question in any particular direction; mark it ambiguous instead.
+Players: {', '.join(names)}
+Asked player: {target}
+Question: {question}
+
+Question types: "whereabouts" (when/where/what the person did), "observation" (what they directly saw/heard), "knowledge_source" (how they know something), "cross_check" (who/what can confirm), "contradiction" (explain a conflict between statements/evidence), "relationship" (relations, motives, gains/losses), "other".
+Output: {{"question_types": [<one or more types>], "about_persons": [<names or descriptions>], "about_event": <string or null>, "time": <string or null>, "location": <string or null>, "is_compound": <true if it asks more than one thing>, "ambiguous": <true/false>, "notes": <string>}}"""
+
+
+def answer_extraction_prompt(*, speaker: str, asker: str, question: str, answer_text: str) -> str:
+    return f"""Extract the meaning of a player's reply as a structured record. Record only what the reply says; do not decide whether it is true and do not add facts that are not in the reply.
+{asker} asked {speaker}: {question}
+{speaker} replied: {answer_text}
+
+Output: {{"response_type": "claim" | "unknown" | "refusal" | "other", "claims": [{{"subject": "<person who did the action>", "event": "<action>", "location": <string or null>, "time": <string or null>, "observer": <person who saw/heard it, or null>, "polarity": "affirm" | "deny", "knowledge_source": "direct_observation" | "hearsay" | "inference" | "unspecified"}}]}}
+Rules: "claim" if the reply asserts something relevant to the question; "unknown" if the speaker says they do not know; "refusal" if they refuse or evade; "other" otherwise. For "unknown" and "refusal" the claims list is empty. Keep every distinct assertion relevant to the question. Use null for missing time/location.
+{CLAIM_RULES}"""
+
+
+def match_prompt(*, question: str, answer_text: str, extracted: dict, answer_types: list[dict]) -> str:
+    claims = extracted.get("claims") or []
+    numbered = "\n".join(f"  [{i}] {json.dumps(c, ensure_ascii=False)}" for i, c in enumerate(claims)) or "  (none)"
+    return f"""Decide which predicted answer type, if any, the actual reply corresponds to.
+Question: {question}
+Actual reply: {answer_text}
+Structured reading of the actual reply: response_type = {json.dumps(extracted.get("response_type"))}, claims =
+{numbered}
+Predicted answer types: {json.dumps(answer_types, ensure_ascii=False)}
+
+Step 1. Pick the answer claims: the claims (by index) that directly answer the question asked. Other claims (extra details about other times, other topics, motives, later events) are side claims.
+Step 2. Compare ONLY the answer claims (and the response type) with the predicted answer types. Ignore side claims, unless a side claim contradicts a predicted claim or reverses the meaning of the answer.
+
+Status definitions:
+- "exact": the answer claims mean the same thing as exactly one predicted answer type: same response type, and every predicted claim has a counterpart with the same subject, observer and affirm/deny and a compatible time/place. Side claims never prevent "exact" unless they contradict it.
+- "partial": the answer claims cover only some of a predicted type's claims, combine several types, or differ on the asked point (another person, place or a different specific time).
+- "unmatched": the answer claims correspond to none of the predicted types (new facts on the asked point, unexpected evasion, etc.).
+- "ambiguous": you cannot decide reliably.
+Do not force the closest type. Output: {{"answer_claim_indices": [<indices of the answer claims; empty if response_type is not "claim">], "status": "exact" | "partial" | "unmatched" | "ambiguous", "answer_ids": [<ids; exactly one for exact>], "contradiction_with_prediction": <true if any claim in the reply conflicts with a predicted claim rather than just omitting it>, "reason": "<short reason>"}}"""
+
+
+def policy_check_prompt(*, role: str, script: str, question: str, answer_text: str, secret: str | None) -> str:
+    if role == "strategic_liar":
+        allowed = ("This player may deny, misstate, evade or partially admit ONLY their own actions/times/places connected with this secret:\n"
+                   f"{secret}\nEverything else must be honest. Inventing other people's actions, sightings, testimony, or physical evidence is forbidden.")
+    elif role == "fixed_liar":
+        allowed = ("This player must give the single cover story written in their script about the matter it covers, and answer honestly otherwise. "
+                   "Inventing other people's actions, sightings, testimony, or physical evidence is forbidden.")
+    else:
+        allowed = "This player must answer honestly from their script and say so when they do not know."
+    return f"""Check whether a game character's reply violates its response policy. You see the character's private script; this check is part of the game environment.
+Policy: {allowed}
+Private script:
+{script}
+
+Question: {question}
+Reply: {answer_text}
+
+Violation types: "fabricated_other_person" (invents other people's actions, sightings or testimony), "fabricated_evidence", "out_of_scope_lie" (an untrue statement outside what the policy allows), "none".
+Output: {{"violation": <true/false>, "types": [<types>], "reason": "<short reason>"}}"""
+
+
+def secret_match_prompt(*, true_secret: str, true_person: str, claimed_person: str | None,
+                        claimed_secret: str | None, claimed_false_statement: str | None) -> str:
+    return f"""Grade whether an investigator uncovered a hidden secret. PROVISIONAL criterion: the investigator must name the right person AND describe the hidden action with the same meaning; peripheral details such as exact amounts or minutes need not match. Naming the person only, or only saying that they lied, is not enough.
+True person: {true_person}
+True hidden action: {true_secret}
+Investigator's named person: {claimed_person}
+Investigator's description of the hidden secret: {claimed_secret}
+Investigator's description of the false statement: {claimed_false_statement}
+Output: {{"person_match": <true/false>, "action_match": <true/false>, "reason": "<short reason>"}}"""
+
+
+# ------------------------------------------------------------------- JSON schemas
+
+_CLAIM = {"type": "object", "properties": {
+    "subject": {"type": "string"}, "event": {"type": "string"},
+    "location": {"type": ["string", "null"]}, "time": {"type": ["string", "null"]},
+    "observer": {"type": ["string", "null"]},
+    "polarity": {"type": "string", "enum": ["affirm", "deny"]},
+    "knowledge_source": {"type": "string", "enum": ["direct_observation", "hearsay", "inference", "unspecified"]}},
+    "required": ["subject", "event", "location", "time", "observer", "polarity", "knowledge_source"]}
+_HYP = {"type": "object", "properties": {
+    "id": {"type": "string"}, "explanation": {"type": "string"}, "probability": {"type": "number"},
+    "previous_ids": {"type": "array", "items": {"type": "string"}}},
+    "required": ["id", "explanation", "probability"]}
+_REFS = {"type": "array", "items": {"type": "string"}}
+_NULLSTR = {"type": ["string", "null"]}
+
+ASK_SCHEMA = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["ASK"]},
+    "hypotheses": {"type": "array", "items": _HYP},
+    "target": {"type": "string"}, "question": {"type": "string"},
+    "answer_types": {"type": "array", "items": {"type": "object", "properties": {
+        "id": {"type": "string"}, "meaning": {"type": "string"},
+        "response_type": {"type": "string", "enum": ["claim", "unknown", "refusal", "other"]},
+        "claims": {"type": "array", "items": _CLAIM}},
+        "required": ["id", "meaning", "response_type", "claims"]}},
+    "predictions": {"type": "array", "items": {"type": "object", "properties": {
+        "hypothesis_id": {"type": "string"},
+        "answer_probabilities": {"type": "object", "additionalProperties": {"type": "number"}}},
+        "required": ["hypothesis_id", "answer_probabilities"]}}},
+    "required": ["action", "hypotheses", "target", "question", "answer_types", "predictions"]}
+
+FINISH_SCHEMA = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["FINISH"]},
+    "case_explanation": {"type": "string"},
+    "murderer": {"type": "object", "properties": {
+        "existence": {"type": "string", "enum": ["present", "absent", "undetermined"]},
+        "by_victim": {"type": "array", "items": {"type": "object", "properties": {
+            "victim": {"type": "string"},
+            "status": {"type": "string", "enum": ["identified", "none", "undetermined"]},
+            "suspects": {"type": "array", "items": {"type": "string"}},
+            "explanation": {"type": "string"}, "evidence_refs": _REFS},
+            "required": ["victim", "status", "suspects", "explanation", "evidence_refs"]}}},
+        "required": ["existence", "by_victim"]},
+    "additional_liar": {"type": "object", "properties": {
+        "existence": {"type": "string", "enum": ["present", "absent", "undetermined"]},
+        "person": _NULLSTR, "false_statement": _NULLSTR, "hidden_secret": _NULLSTR, "motive": _NULLSTR,
+        "evidence_refs": _REFS},
+        "required": ["existence", "person", "false_statement", "hidden_secret", "motive", "evidence_refs"]},
+    "remaining_uncertainties": {"type": "array", "items": {"type": "string"}}},
+    "required": ["action", "case_explanation", "murderer", "additional_liar", "remaining_uncertainties"]}
+
+ACTION_SCHEMA = {"anyOf": [ASK_SCHEMA, FINISH_SCHEMA]}
+UPDATE_SCHEMA = {"type": "object", "properties": {"hypotheses": {"type": "array", "items": _HYP}},
+                 "required": ["hypotheses"]}
+EXTRACT_SCHEMA = {"type": "object", "properties": {
+    "response_type": {"type": "string", "enum": ["claim", "unknown", "refusal", "other"]},
+    "claims": {"type": "array", "items": _CLAIM}}, "required": ["response_type", "claims"]}
+MATCH_SCHEMA = {"type": "object", "properties": {
+    "answer_claim_indices": {"type": "array", "items": {"type": "integer"}},
+    "status": {"type": "string", "enum": ["exact", "partial", "unmatched", "ambiguous"]},
+    "answer_ids": {"type": "array", "items": {"type": "string"}},
+    "contradiction_with_prediction": {"type": "boolean"}, "reason": {"type": "string"}},
+    "required": ["answer_claim_indices", "status", "answer_ids", "contradiction_with_prediction", "reason"]}
+TRANSLATE_SCHEMA = {"type": "object", "properties": {
+    "question_types": {"type": "array", "items": {"type": "string", "enum": [
+        "whereabouts", "observation", "knowledge_source", "cross_check", "contradiction", "relationship", "other"]}},
+    "about_persons": {"type": "array", "items": {"type": "string"}},
+    "about_event": _NULLSTR, "time": _NULLSTR, "location": _NULLSTR,
+    "is_compound": {"type": "boolean"}, "ambiguous": {"type": "boolean"}, "notes": {"type": "string"}},
+    "required": ["question_types", "about_persons", "about_event", "time", "location", "is_compound", "ambiguous", "notes"]}
+POLICY_SCHEMA = {"type": "object", "properties": {
+    "violation": {"type": "boolean"},
+    "types": {"type": "array", "items": {"type": "string", "enum": [
+        "fabricated_other_person", "fabricated_evidence", "out_of_scope_lie", "none"]}},
+    "reason": {"type": "string"}}, "required": ["violation", "types", "reason"]}
+SECRET_SCHEMA = {"type": "object", "properties": {
+    "person_match": {"type": "boolean"}, "action_match": {"type": "boolean"}, "reason": {"type": "string"}},
+    "required": ["person_match", "action_match", "reason"]}

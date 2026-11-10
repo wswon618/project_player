@@ -1,0 +1,327 @@
+"""Turn runner: detective ASK/FINISH loop with NPC replies, EIG and reference
+Bayes update (spec 5, 8, 10, 14, 15, 16).
+
+Information separation
+- Detective prompts contain only: common rules, the detective's own script,
+  the roster, the actual dialogue, and the detective's own previous output.
+- The EIG calculator sees only the detective's validated ASK output.
+- Judges for question translation, answer extraction and matching see only
+  the question, the actual reply and the detective's predictions.
+- Only the NPC responder, the NPC policy checker and the final scorer read
+  private scripts or ground-truth labels.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+from dataclasses import asdict, dataclass
+
+from . import prompts as P
+from .data import Case
+from .eig import bayes_reference, compute_eig, entropy, normalize
+from .llm import ChatBackend, LLMSystemError, parse_json, single
+from .policy import POLICY2_SCHEMA, policy2_prompt, verify_policy
+from .validate import canon_person, validate_answer_semantics, validate_ask, validate_finish, validate_hypotheses
+
+
+@dataclass
+class RunConfig:
+    budget_multiplier: int = 2          # budget = multiplier * N (spec 5, 16.4)
+    detective_temperature: float = 0.0  # spec 15
+    npc_temperature: float = 0.7
+    judge_temperature: float = 0.0
+    max_tokens: int = 8192
+    max_rewrites: int = 1               # spec 15: one rewrite on format error
+    max_extract_rewrites: int = 1       # 16.7: answer extraction gets the same single rewrite
+    npc_visibility: str = "private"     # private: NPC sees only its own Q/A with the detective
+    run_wellplay: bool = True
+    wellplay_samples: int = 5           # original eva_times
+    wellplay_temperature: float = 0.8   # original --temperature default
+    model: str = ""
+
+
+class RunEnd(Exception):
+    def __init__(self, reason: str, detail: str = ""):
+        super().__init__(reason)
+        self.reason, self.detail = reason, detail
+
+
+class Runner:
+    def __init__(self, case: Case, cfg: RunConfig, backend: ChatBackend, outdir: str):
+        self.case, self.cfg, self.llm, self.outdir = case, cfg, backend, outdir
+        os.makedirs(outdir, exist_ok=True)
+        self.turns: list[dict] = []
+        self.det = case.characters[case.detective]
+        self.npc_names = case.npcs
+        self.all_names = case.character_order
+        self.calls = {"detective": 0, "detective_rewrite": 0, "npc": 0, "judge": 0, "judge_extract_rewrite": 0}
+        if case.n_acts > 1:
+            # spec 16.2: per-act turn allocation is undecided; current data has single-block scripts.
+            raise NotImplementedError("multi-act scripts present; per-act turn budget is undecided (spec 16.2)")
+        self.act = 0
+
+    # ------------------------------------------------------------------ io
+    def _write(self, name: str, obj) -> None:
+        with open(os.path.join(self.outdir, name), "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+
+    def _append_turn(self, rec: dict) -> None:
+        with open(os.path.join(self.outdir, "turns.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    # ------------------------------------------------------------ detective
+    def _det_system(self) -> str:
+        return P.DETECTIVE_SYSTEM.format(name=self.det.name, others=", ".join(self.npc_names),
+                                         victims=", ".join(self.det.victims))
+
+    def _detective_call(self, role: str, prompt: str, schema: dict, check) -> tuple[dict, list[dict]]:
+        """Call, validate, allow ``max_rewrites`` format rewrites. Returns (output, attempt log)."""
+        attempts = []
+        cur_prompt = prompt
+        for k in range(self.cfg.max_rewrites + 1):
+            self.calls["detective" if k == 0 else "detective_rewrite"] += 1
+            r = single(self.llm, role=role, system=self._det_system(), user=cur_prompt,
+                       temperature=self.cfg.detective_temperature, max_tokens=self.cfg.max_tokens,
+                       json_schema=schema)
+            try:
+                out = parse_json(r.text)
+                errors = [] if isinstance(out, dict) else ["output must be a JSON object"]
+            except (json.JSONDecodeError, ValueError) as e:
+                out, errors = None, [f"JSON parse error: {e}"]
+            if not errors:
+                errors = check(out)
+            attempts.append({"raw": r.text, "errors": errors, "json_mode": r.json_mode,
+                             "completion_tokens": r.completion_tokens})
+            if not errors:
+                return out, attempts
+            cur_prompt = P.rewrite_prompt(prompt, r.text, errors)
+        raise RunEnd("detective_output_failure", json.dumps(attempts[-1]["errors"], ensure_ascii=False))
+
+    # ------------------------------------------------------------------ NPC
+    def _npc_history(self, name: str) -> str:
+        rows = [t for t in self.turns if self.cfg.npc_visibility == "public" or t["target"] == name]
+        if not rows:
+            return ""
+        out = []
+        for t in rows:
+            who = "you" if t["target"] == name else t["target"]
+            out.append(f"{self.det.name} asked {who}: {t['question']}\n{t['target']} answered: {t['answer_text']}")
+        return "\n".join(out)
+
+    def _npc_role(self, name: str) -> str:
+        ch = self.case.characters[name]
+        if any(k == 1 for k in ch.kill_by_me):
+            return "murderer"
+        if name == self.case.truth.get("liar"):
+            return "strategic_liar" if self.case.condition == "strategic" else "fixed_liar"
+        return "honest"
+
+    def _npc_reply(self, name: str, question: str) -> tuple[str, str]:
+        ch = self.case.characters[name]
+        others = [n for n in self.all_names if n != name]
+        killed = [v for v, k in zip(ch.victims, ch.kill_by_me) if k == 1]
+        role = self._npc_role(name)
+        system = P.npc_system(name, others, killed)
+        if role == "strategic_liar":
+            system = P.strategic_liar_system(system, self.case.truth["secret"])
+        user = P.npc_reply_prompt(asker=self.det.name, question=question, script=ch.script_upto(self.act),
+                                  goal=ch.goal_upto(self.act), chat_history=self._npc_history(name),
+                                  victim=",".join(killed) if killed else None, is_murderer=bool(killed))
+        self.calls["npc"] += 1
+        r = single(self.llm, role=f"npc:{name}", system=system, user=user,
+                   temperature=self.cfg.npc_temperature, max_tokens=self.cfg.max_tokens)
+        return r.text.strip(), role
+
+    # ---------------------------------------------------------------- judges
+    def _judge(self, role: str, user: str, schema: dict) -> dict:
+        self.calls["judge"] += 1
+        r = single(self.llm, role=role, system=P.JUDGE_SYSTEM, user=user,
+                   temperature=self.cfg.judge_temperature, max_tokens=self.cfg.max_tokens, json_schema=schema)
+        try:
+            out = parse_json(r.text)
+            return out if isinstance(out, dict) else {"_parse_error": "not an object", "_raw": r.text}
+        except (json.JSONDecodeError, ValueError) as e:
+            return {"_parse_error": str(e), "_raw": r.text}
+
+    def _policy_check(self, name: str, role: str, question: str, answer_text: str) -> dict:
+        """Environment-only, record-only (16.7): judge statements + code quote verification."""
+        script = self.case.characters[name].script_upto(self.act)
+        judge = self._judge("env:policy_check", policy2_prompt(
+            role=role, speaker=name, script=script, question=question, answer_text=answer_text,
+            secret=self.case.truth.get("secret")), POLICY2_SCHEMA)
+        res = verify_policy(judge, role=role, speaker=name, reply=answer_text, script=script, names=self.all_names)
+        res["judge_raw"] = judge
+        return res
+
+    def _extract(self, speaker: str, question: str, answer_text: str) -> tuple[dict, list[str], list[dict]]:
+        """Answer extraction with at most ``max_extract_rewrites`` format rewrites (errors listed only)."""
+        prompt = P.answer_extraction_prompt(speaker=speaker, asker=self.det.name, question=question,
+                                            answer_text=answer_text)
+        attempts: list[dict] = []
+        user = prompt
+        for k in range(self.cfg.max_extract_rewrites + 1):
+            if k:
+                self.calls["judge_extract_rewrite"] += 1
+            extracted = self._judge("judge:extract", user, P.EXTRACT_SCHEMA)
+            errors: list[str] = []
+            if "_parse_error" in extracted:
+                errors = [extracted["_parse_error"]]
+            else:
+                validate_answer_semantics(extracted, "extracted", self.all_names, errors)
+            attempts.append({"output": extracted, "errors": errors})
+            if not errors:
+                break
+            user = P.rewrite_prompt(prompt, json.dumps(extracted, ensure_ascii=False), errors)
+        return extracted, errors, attempts
+
+    def _match(self, ask: dict, answer_text: str, extracted: dict, extracted_ok: bool) -> dict:
+        if not extracted_ok:
+            return {"status": "ambiguous", "answer_ids": [], "reason": "answer extraction invalid", "judge": None,
+                    "code_check": None}
+        judge = self._judge("judge:match", P.match_prompt(question=ask["question"], answer_text=answer_text,
+                                                          extracted=extracted, answer_types=ask["answer_types"]),
+                            P.MATCH_SCHEMA)
+        status = judge.get("status")
+        ids = judge.get("answer_ids") or []
+        known = {a["id"]: a for a in ask["answer_types"]}
+        claims = extracted.get("claims") or []
+        idx = judge.get("answer_claim_indices")
+        idx_ok = (isinstance(idx, list) and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(claims)
+                                                 for i in idx) and len(set(idx)) == len(idx))
+        if status not in ("exact", "partial", "unmatched", "ambiguous") or any(i not in known for i in ids) or not idx_ok:
+            return {"status": "ambiguous", "answer_ids": [], "reason": "judge output invalid", "judge": judge,
+                    "code_check": None}
+        code_check = None
+        if status == "exact":
+            problems = []
+            if len(ids) != 1:
+                problems.append("exact requires exactly one answer id")
+            else:
+                pred = known[ids[0]]
+                if pred["response_type"] != extracted.get("response_type"):
+                    problems.append(f"response_type {extracted.get('response_type')!r} != predicted {pred['response_type']!r}")
+                if pred["response_type"] == "claim":
+                    def key(c):
+                        return (canon_person(c.get("subject")), canon_person(c.get("observer")), c.get("polarity"))
+                    # side claims are ignored by the judge; predicted claims must be among the answer claims
+                    got = {key(claims[i]) for i in idx}
+                    if not idx:
+                        problems.append("exact claim match requires at least one answer claim")
+                    for c in pred["claims"]:
+                        if key(c) not in got:
+                            problems.append(f"predicted claim (subject={c.get('subject')}, observer={c.get('observer')}, "
+                                            f"{c.get('polarity')}) not in answer claims")
+            if judge.get("contradiction_with_prediction") is True:
+                problems.append("judge reports a contradiction with the prediction")
+            code_check = {"ok": not problems, "problems": problems}
+            if problems:  # spec 14.3: never force; downgrade to undecided
+                status = "ambiguous"
+        return {"status": status, "answer_ids": ids, "answer_claim_indices": idx,
+                "contradiction_with_prediction": judge.get("contradiction_with_prediction"),
+                "reason": judge.get("reason"), "judge": judge, "code_check": code_check}
+
+    # ------------------------------------------------------------------ loop
+    def run(self) -> dict:
+        t0 = time.time()
+        budget = self.cfg.budget_multiplier * len(self.npc_names)
+        hyps_for_prompt: list[dict] | None = None
+        asked = 0
+        end_reason, end_detail, finish = None, "", None
+        try:
+            while True:
+                must_finish = asked >= budget
+                prompt = P.detective_turn_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
+                                                 turns=self.turns, current_hypotheses=hyps_for_prompt,
+                                                 budget_left=budget - asked, budget_total=budget, must_finish=must_finish)
+                parsed: dict = {}
+
+                def check(out, must_finish=must_finish):
+                    act = out.get("action")
+                    if must_finish and act != "FINISH":
+                        return ["action: the question budget is used up; action must be 'FINISH'"]
+                    if act == "FINISH":
+                        return validate_finish(out, self.all_names, self.det.victims, len(self.turns))
+                    if act == "ASK":
+                        errs, comp = validate_ask(out, self.npc_names)
+                        parsed["comp"] = comp
+                        return errs
+                    return ["action: must be 'ASK' or 'FINISH'"]
+
+                out, attempts = self._detective_call(
+                    "detective:turn", prompt, P.FINISH_SCHEMA if must_finish else P.ACTION_SCHEMA, check)
+                turn_no = len(self.turns) + 1
+                if out["action"] == "FINISH":
+                    finish = {"output": out, "attempts": attempts, "after_turns": len(self.turns),
+                              "budget_exhausted": must_finish}
+                    end_reason = "budget_exhausted_finish" if must_finish else "finish"
+                    break
+
+                comp = parsed["comp"]
+                eig = compute_eig(comp["belief"], comp["likelihood"])
+                translation = self._judge("judge:translate", P.question_translation_prompt(
+                    target=out["target"], question=out["question"], names=self.all_names), P.TRANSLATE_SCHEMA)
+                answer_text, npc_role = self._npc_reply(out["target"], out["question"])
+                asked += 1
+                extracted, ext_err, ext_attempts = self._extract(out["target"], out["question"], answer_text)
+                policy = None
+                if npc_role != "murderer":  # murderers keep original rules (may fabricate)
+                    policy = self._policy_check(out["target"], npc_role, out["question"], answer_text)
+                match = self._match(out, answer_text, extracted, not ext_err)
+                if match["status"] == "exact":
+                    ref = bayes_reference(comp["belief"], comp["likelihood"], match["answer_ids"][0])
+                else:
+                    ref = {"status": f"not_applied:{match['status']}", "posterior": None, "entropy_bits": None}
+
+                turn = {"turn": turn_no, "target": out["target"], "question": out["question"], "answer_text": answer_text}
+                self.turns.append(turn)
+                def check_update(o):
+                    errs: list[str] = []
+                    validate_hypotheses(o.get("hypotheses"), errs)
+                    return errs
+
+                upd, upd_attempts = self._detective_call(
+                    "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"]),
+                    P.UPDATE_SCHEMA, check_update)
+                hyps_for_prompt = upd["hypotheses"]
+                b = validate_hypotheses(upd["hypotheses"], [])
+                observed_h = entropy(normalize({k: float(v) for k, v in b.items()}))
+
+                rec = {
+                    "turn": turn_no, "condition": self.case.condition, "variant": self.case.variant_id,
+                    "ask": out, "ask_attempts": attempts,
+                    "eig": {k: v for k, v in eig.items()},
+                    "question_program": translation,
+                    "npc": {"name": out["target"], "role_env_only": npc_role, "text": answer_text},
+                    "extracted_answer": extracted, "extraction_errors": ext_err, "extraction_attempts": ext_attempts,
+                    "npc_policy_check_env_only": policy,
+                    "match": match,
+                    "bayes_reference": ref,
+                    "detective_update": {"hypotheses": upd["hypotheses"], "attempts": upd_attempts,
+                                         "entropy_bits": observed_h},
+                    "budget": {"used": asked, "total": budget},
+                }
+                self._append_turn(rec)
+        except RunEnd as e:
+            end_reason, end_detail = e.reason, e.detail
+        except LLMSystemError as e:
+            end_reason, end_detail = f"system_failure:{e.kind}", e.detail
+
+        summary = {
+            "variant": self.case.variant_id, "condition": self.case.condition, "script": self.case.script_name,
+            "detective": self.det.name, "npcs": self.npc_names, "end_reason": end_reason, "end_detail": end_detail,
+            "questions_used": asked, "budget": budget, "turns_logged": len(self.turns),
+            "llm_calls": self.calls, "config": asdict(self.cfg), "elapsed_s": round(time.time() - t0, 1),
+        }
+        if finish is not None:
+            self._write("finish.json", finish)
+            from .scoring import score_finish
+            summary["finish_score"] = score_finish(self.case, finish["output"], self)
+            if self.cfg.run_wellplay:
+                from .wellplay import run_wellplay
+                try:
+                    summary["wellplay"] = run_wellplay(self, os.path.join(self.outdir, "wellplay.json"))
+                except LLMSystemError as e:
+                    summary["wellplay"] = {"error": f"system_failure:{e.kind}", "detail": e.detail}
+        self._write("summary.json", summary)
+        return summary

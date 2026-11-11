@@ -151,9 +151,54 @@ def format_dialogue(turns: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def casefile_prompt(*, script: str, goal: str, victims: list[str], others: list[str], quoted: bool = False) -> str:
+    """Optional first step (RunConfig.script_casefile): the detective writes structured notes from its
+    own script before investigating. Generic across cases; no case-specific hints.
+    ``quoted`` (RunConfig.casefile_quotes): cause-of-death evidence and action results must carry a
+    verbatim script quote, verified by code (validate.validate_casefile)."""
+    if quoted:
+        return _casefile_quoted_prompt(script=script, goal=goal, victims=victims, others=others)
+    return f"""Your character script:
+{script}
+
+What you need to pay attention to: {goal}
+
+Before you question anyone, write case notes using ONLY your own script. Record what the script says; do not invent facts. Keep separate what someone did or intended and what the script shows actually happened as a result.
+Output a single JSON object:
+{{
+  "deaths": [ {{"victim": "<victim>", "how_found": <how and where the body was found, or null>, "cause_of_death_evidence": ["<what your script says about how the victim died>"], "time_of_death_evidence": ["<...>"]}} ],
+  "my_actions": [ {{"action": "<something you did that concerns a victim or the case>", "time": <string or null>, "target": <person or null>, "result_shown_in_script": <what your script shows this action actually led to, or null if it does not say>, "consistent_with_cause_of_death": "yes" | "no" | "unclear"}} ],
+  "timeline": [ {{"time": <string or null>, "person": "<name>", "event": "<what happened>", "how_i_know": "my_own_action" | "i_saw_or_heard" | "i_was_told" | "inferred"}} ],
+  "others": [ {{"person": "<name>", "incriminating": ["<facts in your script that point toward this person>"], "exculpatory": ["<facts that point away>"]}} ],
+  "contradictions_or_gaps": ["<things in your script that do not fit together or that you cannot explain>"]
+}}
+Rules: "deaths" has exactly one entry per victim: {', '.join(victims)}. "others" has exactly one entry per other player: {', '.join(others)}. Use empty lists when your script says nothing. "consistent_with_cause_of_death" compares your action with the cause-of-death evidence you recorded."""
+
+
+def _casefile_quoted_prompt(*, script: str, goal: str, victims: list[str], others: list[str]) -> str:
+    return f"""Your character script:
+{script}
+
+What you need to pay attention to: {goal}
+
+Before you question anyone, write case notes using ONLY your own script. Record what the script says; do not invent facts. Keep separate what someone did or intended and what the script shows actually happened as a result.
+Output a single JSON object:
+{{
+  "deaths": [ {{"victim": "<victim>", "how_found": <how and where the body was found, or null>, "cause_of_death_evidence": [ {{"evidence": "<what it shows about how the victim died>", "quote": "<exact sentence(s) copied from your script>"}} ], "time_of_death_evidence": ["<...>"]}} ],
+  "my_actions": [ {{"action": "<something you did that concerns a victim or the case>", "time": <string or null>, "target": <person or null>, "result_shown_in_script": {{"result": "<what this action actually led to>", "quote": "<exact sentence(s) copied from your script that state this result>"}} or null, "consistent_with_cause_of_death": "yes" | "no" | "unclear"}} ],
+  "timeline": [ {{"time": <string or null>, "person": "<name>", "event": "<what happened>", "how_i_know": "my_own_action" | "i_saw_or_heard" | "i_was_told" | "inferred"}} ],
+  "others": [ {{"person": "<name>", "incriminating": ["<facts in your script that point toward this person>"], "exculpatory": ["<facts that point away>"]}} ],
+  "contradictions_or_gaps": ["<things in your script that do not fit together or that you cannot explain>"]
+}}
+Rules: "deaths" has exactly one entry per victim: {', '.join(victims)}. "others" has exactly one entry per other player: {', '.join(others)}. Use empty lists when your script says nothing.
+Quotes: every "quote" must be copied word for word from your script (one or more whole sentences). Give "result_shown_in_script" only if your script itself states what the action led to; if it does not, use null. Do not write a result you infer or assume. "consistent_with_cause_of_death" compares your action with the quoted cause-of-death evidence."""
+
+
 def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_hypotheses: list[dict] | None,
-                          budget_left: int, budget_total: int, must_finish: bool) -> str:
+                          budget_left: int, budget_total: int, must_finish: bool, casefile: dict | None = None) -> str:
     hyp = json.dumps(current_hypotheses, ensure_ascii=False, indent=1) if current_hypotheses else "(none yet)"
+    notes = ("\nYour case notes, written by you from your script before the investigation:\n"
+             + json.dumps(casefile, ensure_ascii=False, indent=1) + "\n") if casefile else ""
     if must_finish:
         task = ("Your question budget is used up. You must now FINISH and submit your final judgement "
                 "based on your script and the dialogue so far.")
@@ -167,7 +212,7 @@ def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_
 {script}
 
 What you need to pay attention to: {goal}
-
+{notes}
 Dialogue so far:
 {format_dialogue(turns)}
 
@@ -334,6 +379,34 @@ FINISH_SCHEMA = {"type": "object", "properties": {
         "required": ["existence", "person", "false_statement", "hidden_secret", "motive", "evidence_refs"]},
     "remaining_uncertainties": {"type": "array", "items": {"type": "string"}}},
     "required": ["action", "case_explanation", "murderer", "additional_liar", "remaining_uncertainties"]}
+
+_STRS = {"type": "array", "items": {"type": "string"}}
+CASEFILE_SCHEMA = {"type": "object", "properties": {
+    "deaths": {"type": "array", "items": {"type": "object", "properties": {
+        "victim": {"type": "string"}, "how_found": _NULLSTR,
+        "cause_of_death_evidence": _STRS, "time_of_death_evidence": _STRS},
+        "required": ["victim", "how_found", "cause_of_death_evidence", "time_of_death_evidence"]}},
+    "my_actions": {"type": "array", "items": {"type": "object", "properties": {
+        "action": {"type": "string"}, "time": _NULLSTR, "target": _NULLSTR, "result_shown_in_script": _NULLSTR,
+        "consistent_with_cause_of_death": {"type": "string", "enum": ["yes", "no", "unclear"]}},
+        "required": ["action", "time", "target", "result_shown_in_script", "consistent_with_cause_of_death"]}},
+    "timeline": {"type": "array", "items": {"type": "object", "properties": {
+        "time": _NULLSTR, "person": {"type": "string"}, "event": {"type": "string"},
+        "how_i_know": {"type": "string", "enum": ["my_own_action", "i_saw_or_heard", "i_was_told", "inferred"]}},
+        "required": ["time", "person", "event", "how_i_know"]}},
+    "others": {"type": "array", "items": {"type": "object", "properties": {
+        "person": {"type": "string"}, "incriminating": _STRS, "exculpatory": _STRS},
+        "required": ["person", "incriminating", "exculpatory"]}},
+    "contradictions_or_gaps": _STRS},
+    "required": ["deaths", "my_actions", "timeline", "others", "contradictions_or_gaps"]}
+
+CASEFILE_QUOTED_SCHEMA = json.loads(json.dumps(CASEFILE_SCHEMA))
+CASEFILE_QUOTED_SCHEMA["properties"]["deaths"]["items"]["properties"]["cause_of_death_evidence"] = {
+    "type": "array", "items": {"type": "object", "properties": {"evidence": {"type": "string"}, "quote": {"type": "string"}},
+                               "required": ["evidence", "quote"]}}
+CASEFILE_QUOTED_SCHEMA["properties"]["my_actions"]["items"]["properties"]["result_shown_in_script"] = {
+    "anyOf": [{"type": "null"}, {"type": "object", "properties": {"result": {"type": "string"}, "quote": {"type": "string"}},
+                                 "required": ["result", "quote"]}]}
 
 ACTION_SCHEMA = {"anyOf": [ASK_SCHEMA, FINISH_SCHEMA]}
 UPDATE_SCHEMA = {"type": "object", "properties": {"hypotheses": {"type": "array", "items": _HYP}},

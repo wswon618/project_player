@@ -22,7 +22,8 @@ from .data import Case
 from .eig import bayes_reference, compute_eig, entropy, normalize
 from .llm import ChatBackend, LLMSystemError, parse_json, single
 from .policy import POLICY2_SCHEMA, policy2_prompt, verify_policy
-from .validate import canon_person, validate_answer_semantics, validate_ask, validate_finish, validate_hypotheses
+from .validate import (canon_person, validate_answer_semantics, validate_ask, validate_casefile, validate_finish,
+                       validate_hypotheses)
 
 
 @dataclass
@@ -35,6 +36,13 @@ class RunConfig:
     max_rewrites: int = 1               # spec 15: one rewrite on format error
     max_extract_rewrites: int = 1       # 16.7: answer extraction gets the same single rewrite
     npc_visibility: str = "private"     # private: NPC sees only its own Q/A with the detective
+    forbid_self_accusation: bool = False  # opt-in: FINISH may not list the detective as a suspect.
+                                          # Off by default (2026-11-11): self-accusation is a reasoning
+                                          # error to score, not a format error (see spec v2 §3)
+    script_casefile: bool = False       # opt-in (2026-11-11): detective writes structured case notes from
+                                        # its own script before the first turn; notes go into every turn prompt
+    casefile_quotes: bool = False       # with script_casefile: cause-of-death evidence and action results must
+                                        # quote the detective's script verbatim (code-verified, 1 rewrite)
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -228,12 +236,23 @@ class Runner:
         hyps_for_prompt: list[dict] | None = None
         asked = 0
         end_reason, end_detail, finish = None, "", None
+        casefile = None
         try:
+            if self.cfg.script_casefile:
+                casefile, cf_attempts = self._detective_call(
+                    "detective:casefile",
+                    P.casefile_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
+                                      victims=self.det.victims, others=self.npc_names, quoted=self.cfg.casefile_quotes),
+                    P.CASEFILE_QUOTED_SCHEMA if self.cfg.casefile_quotes else P.CASEFILE_SCHEMA,
+                    lambda o: validate_casefile(o, self.det.victims, self.npc_names,
+                                                script=self.det.script_upto(self.act) if self.cfg.casefile_quotes else None))
+                self._write("casefile.json", {"output": casefile, "attempts": cf_attempts})
             while True:
                 must_finish = asked >= budget
                 prompt = P.detective_turn_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
                                                  turns=self.turns, current_hypotheses=hyps_for_prompt,
-                                                 budget_left=budget - asked, budget_total=budget, must_finish=must_finish)
+                                                 budget_left=budget - asked, budget_total=budget, must_finish=must_finish,
+                                                 casefile=casefile)
                 parsed: dict = {}
 
                 def check(out, must_finish=must_finish):
@@ -241,7 +260,8 @@ class Runner:
                     if must_finish and act != "FINISH":
                         return ["action: the question budget is used up; action must be 'FINISH'"]
                     if act == "FINISH":
-                        return validate_finish(out, self.all_names, self.det.victims, len(self.turns))
+                        return validate_finish(out, self.all_names, self.det.victims, len(self.turns),
+                                               self_name=self.det.name if self.cfg.forbid_self_accusation else None)
                     if act == "ASK":
                         errs, comp = validate_ask(out, self.npc_names)
                         parsed["comp"] = comp

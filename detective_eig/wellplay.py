@@ -75,7 +75,10 @@ def run_wellplay(runner, path: str) -> dict:
             try:
                 ans = str(fa["answer"]).lower()
                 empty = ans == ""
-                if row["type"] == "b":
+                if not isinstance(truth, str):
+                    # Original evaluate(): pandas NaN truth -> .lower() raises -> bare except -> wrong.
+                    pass
+                elif row["type"] == "b":
                     right = int(truth.lower() in ans)
                 else:
                     right = int(ans in truth.lower())
@@ -111,6 +114,7 @@ def run_wellplay(runner, path: str) -> dict:
         "diagnostics": {
             "empty_answer_counted_correct": sum(s["empty_answer"] and s["is_right"] for it in items for s in it["samples"]),
             "truncated_samples": sum(s["truncated"] for it in items for s in it["samples"]),
+            "missing_truth_questions": sum(not isinstance(it["truth"], str) for it in items),
         },
     }
     with open(path, "w", encoding="utf-8") as f:

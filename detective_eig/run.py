@@ -29,6 +29,14 @@ def main() -> None:
     ap.add_argument("--budget_multiplier", type=int, default=2)
     ap.add_argument("--npc_visibility", choices=("private", "public"), default="private")
     ap.add_argument("--no_wellplay", action="store_true")
+    ap.add_argument("--forbid_self_accusation", action="store_true",
+                    help="experimental: treat listing the detective as a suspect in FINISH as a format error")
+    ap.add_argument("--script_casefile", action="store_true",
+                    help="detective first writes structured case notes from its own script (spec v2 §3)")
+    ap.add_argument("--casefile_quotes", action="store_true",
+                    help="with --script_casefile: case-note results and cause-of-death evidence must quote the script")
+    ap.add_argument("--allow_self_accusation", action="store_true",
+                    help="no-op, kept for runs launched while the rule was briefly on by default (now the default)")
     ap.add_argument("--allow_non_dev", action="store_true",
                     help="required to run anything other than the dev variants (validation runs are on hold)")
     a = ap.parse_args()
@@ -40,7 +48,8 @@ def main() -> None:
     outdir = os.path.join(a.out_root, f"{a.variant}_{a.condition}_{stamp}")
     os.makedirs(outdir, exist_ok=True)
     cfg = RunConfig(budget_multiplier=a.budget_multiplier, npc_visibility=a.npc_visibility,
-                    run_wellplay=not a.no_wellplay, model=a.model_id)
+                    run_wellplay=not a.no_wellplay, model=a.model_id,
+                    forbid_self_accusation=a.forbid_self_accusation, script_casefile=a.script_casefile, casefile_quotes=a.casefile_quotes)
     with open(os.path.join(outdir, "case.json"), "w", encoding="utf-8") as f:
         json.dump({"variant": a.variant, "condition": a.condition, "detective": case.detective,
                    "npcs": case.npcs, "transform_log": case.transform_log, "config": asdict(cfg)},

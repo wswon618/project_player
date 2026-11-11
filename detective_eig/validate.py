@@ -211,7 +211,11 @@ def _validate_refs(refs, where: str, errors: list[str], max_turn: int) -> None:
             errors.append(f"{where}: {r!r} refers to a turn that did not happen (turns 1..{max_turn})")
 
 
-def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns: int) -> list[str]:
+def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns: int,
+                    self_name: str | None = None) -> list[str]:
+    """``self_name``: if given, the detective may not list itself as a suspect. This enforces the
+    premise stated in the detective rules ("You are not the murderer"); it is a rule check, not a
+    content hint (added 2026-11-11 after 33/141 full-run FINISHes accused the detective)."""
     errors: list[str] = []
     if not isinstance(out.get("case_explanation"), str) or not out["case_explanation"].strip():
         errors.append("case_explanation: must be a non-empty string")
@@ -242,6 +246,9 @@ def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns
                 sus = e.get("suspects")
                 if not isinstance(sus, list) or any(s not in all_names for s in sus):
                     errors.append(f"murderer.by_victim[{i}].suspects: must be a list of names from {all_names}")
+                elif self_name is not None and self_name in sus:
+                    errors.append(f"murderer.by_victim[{i}].suspects: you ({self_name}) are not the murderer "
+                                  "(game rule); do not list yourself")
                 elif st == "identified" and not sus:
                     errors.append(f"murderer.by_victim[{i}]: status 'identified' requires suspects")
                 elif st in ("none", "undetermined") and sus:
@@ -273,4 +280,45 @@ def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns
     ru = out.get("remaining_uncertainties")
     if not isinstance(ru, list) or not all(isinstance(x, str) for x in ru):
         errors.append("remaining_uncertainties: must be a list of strings")
+    return errors
+
+
+def validate_casefile(out: dict, victims: list[str], others: list[str], script: str | None = None) -> list[str]:
+    """Form check of the optional case notes (RunConfig.script_casefile). Content is never edited.
+    With ``script`` (RunConfig.casefile_quotes), every cause-of-death evidence item and every non-null
+    action result must carry a quote that occurs verbatim in the detective's own script (same
+    normalisation as the policy checker). Whether the quote *supports* the statement is not checked."""
+    errors: list[str] = []
+    for k in ("deaths", "my_actions", "timeline", "others", "contradictions_or_gaps"):
+        if not isinstance(out.get(k), list):
+            errors.append(f"{k}: must be a list")
+    if errors:
+        return errors
+    got = [d.get("victim") for d in out["deaths"] if isinstance(d, dict)]
+    if sorted(got) != sorted(victims):
+        errors.append(f"deaths: must have exactly one entry per victim {victims}, got {got}")
+    got = [o.get("person") for o in out["others"] if isinstance(o, dict)]
+    if sorted(got) != sorted(others):
+        errors.append(f"others: must have exactly one entry per other player {others}, got {got}")
+    for i, a in enumerate(out["my_actions"]):
+        if not isinstance(a, dict) or a.get("consistent_with_cause_of_death") not in ("yes", "no", "unclear"):
+            errors.append(f"my_actions[{i}].consistent_with_cause_of_death: must be 'yes', 'no' or 'unclear'")
+    if script is not None:
+        from .policy import _norm, _quote_in
+        sn = _norm(script)
+
+        def check(item, where):
+            q = item.get("quote") if isinstance(item, dict) else None
+            if not isinstance(q, str) or not q.strip():
+                errors.append(f"{where}.quote: required")
+            elif not _quote_in(sn, q):
+                errors.append(f"{where}.quote: not found word for word in your script; copy whole sentences "
+                              "exactly, or (for a result) use null if your script does not state it")
+        for i, d in enumerate(out["deaths"]):
+            for j, e in enumerate((d or {}).get("cause_of_death_evidence") or []):
+                check(e, f"deaths[{i}].cause_of_death_evidence[{j}]")
+        for i, a in enumerate(out["my_actions"]):
+            r = a.get("result_shown_in_script") if isinstance(a, dict) else None
+            if r is not None:
+                check(r, f"my_actions[{i}].result_shown_in_script")
     return errors

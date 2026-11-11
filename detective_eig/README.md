@@ -27,7 +27,18 @@ python -m pytest -q -p no:cacheprovider detective_eig/tests
 
 # 4. offline validation of the NPC policy checker on logged runs (needs the server)
 python -m detective_eig.replay_policy --runs 'logs_detective/runs/LM0*'
+
+# 5. all 50 variants x 3 conditions (resumable; EXTRA_ARGS are passed to detective_eig.run)
+OUT=logs_detective/full_<tag> WORKERS=4 PYTHON=python bash detective_eig/run_batch.sh
+OUT=logs_detective/noq_<tag> EXTRA_ARGS="--budget_multiplier 0" bash detective_eig/run_batch.sh   # no-question baseline
+
+# 6. redo only post-FINISH scoring of a run whose scoring crashed (dialogue is reused)
+python -m detective_eig.rescore logs_detective/full_<tag>/runs/<run_dir>
 ```
+
+Experimental options (off by default): `--script_casefile` (case notes from the detective's own
+script before the first turn), `--casefile_quotes` (notes must quote the script verbatim),
+`--forbid_self_accusation` (FINISH may not name the detective). See `PLAYER_design_spec_v2.md`.
 
 ## Modules (spec 13)
 

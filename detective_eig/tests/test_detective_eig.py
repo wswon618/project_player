@@ -439,3 +439,102 @@ def test_policy_long_quote_accepted_only_inside_secret_block():
     r = _verify(case, "Officer Li", "fixed_liar", reply,
                 [_st("I didn't burn any papers near his house", "contradicted", outside, about="Officer Li")])
     assert r["status"] == "needs_review"
+
+
+def test_wellplay_missing_truth_counts_wrong_like_original(tmp_path):
+    # english/Eye of Blood Detective.csv row 12 has no truth value (LM14/LM15 original crashed on it).
+    from detective_eig.wellplay import run_wellplay
+    case = load_case("LM14", "original")
+    assert any(not isinstance(r["truth"], str) for r in case.eval_rows)
+    runner = Runner(case, RunConfig(), make_backend([]), str(tmp_path))
+    res = run_wellplay(runner, str(tmp_path / "wellplay.json"))
+    assert res["diagnostics"]["missing_truth_questions"] >= 1
+    items = json.loads((tmp_path / "wellplay.json").read_text())["items"]
+    assert all(s["is_right"] == 0 for it in items if not isinstance(it["truth"], str) for s in it["samples"])
+
+
+def test_finish_rejects_self_accusation_only_when_rule_on():
+    names = ["Zhang Villager"] + NPCS
+    f = _finish(suspects=("Zhang Villager",))
+    assert validate_finish(f, names, ["Zhao Cishan"], 1) == []  # old rule
+    assert any("not the murderer" in e for e in validate_finish(f, names, ["Zhao Cishan"], 1, self_name="Zhang Villager"))
+    assert validate_finish(_finish(), names, ["Zhao Cishan"], 1, self_name="Zhang Villager") == []
+
+
+def _finish0(**kw):
+    """FINISH valid before any question was asked (only 'script' references)."""
+    f = _finish(refs=("script",), **kw)
+    f["additional_liar"]["evidence_refs"] = ["script"]
+    return f
+
+
+def test_self_accusation_gets_rewrite_then_accepted(tmp_path):
+    case = load_case("LM01", "strategic")
+    s = Runner(case, RunConfig(run_wellplay=False, forbid_self_accusation=True),
+               make_backend([_finish0(suspects=("Zhang Villager",)), _finish0()]), str(tmp_path / "on")).run()
+    assert s["end_reason"] == "finish" and s["llm_calls"]["detective_rewrite"] == 1
+    s = Runner(case, RunConfig(run_wellplay=False),  # default: rule off
+               make_backend([_finish0(suspects=("Zhang Villager",))]), str(tmp_path / "off")).run()
+    assert s["end_reason"] == "finish" and s["llm_calls"]["detective_rewrite"] == 0
+
+
+def test_zero_budget_is_a_no_question_baseline(tmp_path):
+    case = load_case("LM01", "original")
+    be = make_backend([_finish0()])
+    s = Runner(case, RunConfig(budget_multiplier=0), be, str(tmp_path)).run()
+    assert s["end_reason"] == "budget_exhausted_finish" and s["questions_used"] == 0 and s["budget"] == 0
+    assert not any(c["role"].startswith("npc:") for c in be.calls)
+    assert s["wellplay"]["all"]["n_questions"] == len(case.eval_rows)
+
+
+def _casefile(case, victims=None, others=None):
+    return {"deaths": [{"victim": v, "how_found": None, "cause_of_death_evidence": [], "time_of_death_evidence": []}
+                       for v in (victims or case.characters[case.detective].victims)],
+            "my_actions": [{"action": "x", "time": None, "target": None, "result_shown_in_script": None,
+                            "consistent_with_cause_of_death": "unclear"}],
+            "timeline": [], "others": [{"person": n, "incriminating": [], "exculpatory": []} for n in (others or case.npcs)],
+            "contradictions_or_gaps": []}
+
+
+def test_casefile_is_written_once_and_shown_to_every_turn(tmp_path):
+    case = load_case("LM01", "original")
+    inner = make_backend([_ask(), _finish()])
+    cf_outputs = [json.dumps(_casefile(case, others=case.npcs[:-1])), json.dumps(_casefile(case))]  # 1st: format error
+
+    def respond(role, system, user):
+        if role == "detective:casefile":
+            assert "case notes" in user and LIAR_SECRET not in user
+            return cf_outputs.pop(0)
+        return inner.responder(role, system, user)
+    be = ScriptedBackend(respond)
+    s = Runner(case, RunConfig(run_wellplay=False, script_casefile=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish" and s["llm_calls"]["detective_rewrite"] == 1
+    assert json.loads((tmp_path / "casefile.json").read_text())["output"]["others"]
+    turn_prompts = [c["user"] for c in be.calls if c["role"] == "detective:turn"]
+    assert len(turn_prompts) == 2 and all("Your case notes" in u for u in turn_prompts)
+
+
+def test_casefile_off_by_default_keeps_prompt_unchanged(tmp_path):
+    case = load_case("LM01", "original")
+    be = make_backend([_finish0()])
+    Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    assert not any(c["role"] == "detective:casefile" for c in be.calls)
+    assert not any("case notes" in c["user"] for c in be.calls)
+    assert not (tmp_path / "casefile.json").exists()
+
+
+def test_casefile_quotes_must_be_in_script():
+    from detective_eig.validate import validate_casefile
+    script = "From that day on, I secretly put poison in his water. I found Director Zhen dead, his heart removed."
+    base = {"deaths": [{"victim": "V", "how_found": None, "time_of_death_evidence": [],
+                        "cause_of_death_evidence": [{"evidence": "stabbed", "quote": "I found Director Zhen dead, his heart removed."}]}],
+            "my_actions": [{"action": "poisoned water", "time": None, "target": "V", "consistent_with_cause_of_death": "unclear",
+                            "result_shown_in_script": None}],
+            "timeline": [], "others": [{"person": "A", "incriminating": [], "exculpatory": []}], "contradictions_or_gaps": []}
+    assert validate_casefile(base, ["V"], ["A"], script=script) == []
+    bad = json.loads(json.dumps(base))
+    bad["my_actions"][0]["result_shown_in_script"] = {"result": "killed him", "quote": "I used the poison to kill Director Zhen."}
+    assert any("not found word for word" in e for e in validate_casefile(bad, ["V"], ["A"], script=script))
+    assert validate_casefile(bad, ["V"], ["A"]) == []  # quotes not checked without script (plain mode)
+    bad["deaths"][0]["cause_of_death_evidence"][0]["quote"] = ""
+    assert any("quote: required" in e for e in validate_casefile(bad, ["V"], ["A"], script=script))

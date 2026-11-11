@@ -2,7 +2,11 @@
 
 최종 수정: 2026-11-11 · 코드: `detective_eig/` · 실행 방법과 모듈 목록: [`detective_eig/README.md`](detective_eig/README.md)
 
-이 문서는 원본 PLAYER를 무엇을, 왜 바꿨는지와 정보이득을 어떻게 계산하는지를 설명한다. 결정 과정과 날짜별 논의는 이전 명세 [`PLAYER_design_spec.md`](PLAYER_design_spec.md)(특히 §16)에 남아 있다. 두 문서가 다르면 코드와 이 문서가 기준이다.
+이 문서는 원본 PLAYER를 무엇을, 왜 바꿨는지와 정보이득을 어떻게 계산하는지, 즉 시스템이 지금 어떻게 동작하는지만 설명한다.
+- 실험 결과와 2026-11-11 이후 결정: [`EXPERIMENTS.md`](EXPERIMENTS.md)
+- 2026-11-10까지의 논의와 결정 이력: [`PLAYER_design_spec.md`](PLAYER_design_spec.md)(특히 §16)
+
+문서끼리 다르면 코드와 이 문서가 기준이다.
 
 ## 0. 요약
 
@@ -125,11 +129,15 @@ EIG_norm   = EIG / H(Z)                           (H(Z) = 0이면 null)
 **NPC 정책 위반 판정기** (`policy.py`, 기록만 함): 범인을 뺀 NPC 답변을 검사한다. LLM이 답변을 진술로 나누고, 진술마다 답변 인용·대본 인용·판정을 낸다. 최종 판정(`violation`/`needs_review`/`no_violation`)은 코드가 정한다. 인용이 실제로 답변과 대본에 있는지 확인하고, 의견·추측은 위반으로 보지 않는다. 거짓말쟁이가 비밀 블록 안의 자기 행동에 대해 한 진술은 허용된 거짓말이다. 재생성은 꺼져 있다. 오프라인 재검증은 `replay_policy.py`로 한다.
 
 **최종 답안 채점** (`scoring.py`):
-- 범인: 피해자별 예측 집합이 정답 집합과 정확히 같아야 `exact`다. 겹치기만 하는 경우는 `any_overlap`으로 따로 기록한다.
+- 범인: 피해자별 예측 집합이 정답 집합과 정확히 같아야 `exact`다. 겹치기만 하는 경우는 `any_overlap`으로 따로 기록한다. 탐정이 자기 자신을 지목해도 형식 오류가 아니라 오답으로 채점한다.
 - 추가 거짓말쟁이: 존재 판단(`undetermined`면 null), 인물 일치, 무고한 거짓말쟁이를 범인으로 지목했는지.
 - 비밀 발각: 인물이 맞을 때만 temperature 0 LLM이 숨긴 행동의 의미 일치를 판정한다. 기준이 잠정이라 `_provisional`이 붙는다.
 
-**FINISH 형식**: `murderer.by_victim`은 피해자마다 하나, `status`는 `identified`/`none`/`undetermined`다. 뒤의 둘은 `suspects`가 비어 있어야 한다. 탐정이 `suspects`에 자기 자신을 넣어도 형식 오류로 보지 않고 오답으로 채점한다. `full_20261110`에서는 FINISH 141건 중 33건이 탐정 자신을 지목했다. 탐정 역할 캐릭터 중에는 대본상 살해를 시도했지만 실제 범인은 아닌 인물이 있고(예: LM16 독살 시도, 실제 사인은 칼), 모델이 자기 시도를 사인으로 오인한 경우다. 자기 지목을 형식 오류로 막는 규칙(`--forbid_self_accusation`)도 시험했지만, 탐정이 재작성에서도 생각을 바꾸지 않아 출력 실패만 늘었다(질문 없는 기준선 56건 중 12건). 그래서 기본값은 꺼져 있다. `additional_liar.existence`가 `present`가 아니면 나머지 필드는 null이다. 근거 참조는 `script`나 실제로 있었던 턴 `dialogue:T<k>`만 허용한다(`validate.validate_finish`).
+**WellPlay 채점** (`wellplay.py`): 정답 칸이 빈 문항(`english/Eye of Blood` 탐정 CSV 12행)은 원본처럼 오답으로 처리하고, 개수를 `diagnostics.missing_truth_questions`에 남긴다.
+
+**재채점** (`rescore.py`): 대화는 끝났는데 FINISH 이후 채점만 실패한 실행은, 대화를 다시 돌리지 않고 기록된 대화와 FINISH로 채점만 다시 한다. `summary.json`에 `rescored`가 표시되고 `elapsed_s`는 null이다.
+
+**FINISH 형식**: `murderer.by_victim`은 피해자마다 하나, `status`는 `identified`/`none`/`undetermined`다. 뒤의 둘은 `suspects`가 비어 있어야 한다. `additional_liar.existence`가 `present`가 아니면 나머지 필드는 null이다. 근거 참조는 `script`나 실제로 있었던 턴 `dialogue:T<k>`만 허용한다(`validate.validate_finish`).
 
 ## 4. 실행 설정
 
@@ -143,9 +151,17 @@ EIG_norm   = EIG / H(Z)                           (H(Z) = 0이면 null)
 | 모든 역할 | 같은 모델, 역할별 별도 호출 |
 | 실행 범위 보호 | `run.py`는 `--allow_non_dev` 없이는 LM01·LM02만 실행 |
 | 전체 배치 | `OUT=logs_detective/full_<tag> WORKERS=4 bash detective_eig/run_batch.sh` (이어 돌리기 가능). `EXTRA_ARGS`로 `run.py` 옵션을 넘긴다 |
-| 질문 없는 기준선 | `--budget_multiplier 0`: 첫 턴에 바로 FINISH. 대본만으로 판단한 결과와 WellPlay 점수를 얻는다 |
-| 대본 사건 기록 (실험) | `--script_casefile`: 첫 턴 전에 탐정이 자기 대본만으로 사인·자기 행동과 그 결과·시간표·인물별 혐의/무혐의 사실·모순을 JSON으로 정리하고(`prompts.casefile_prompt`, `casefile.json`), 이후 모든 턴 프롬프트에 넣는다. 갱신 호출과 WellPlay에는 넣지 않는다. `--casefile_quotes`를 더하면 사인 증거와 행동 결과에 대본 원문 인용을 요구하고 코드로 확인한다(인용이 주장을 뒷받침하는지는 확인하지 않음). 기본은 꺼져 있고, 끄면 프롬프트는 기존과 같다. 시험 결과(자기 지목 사건 16개 × 3조건, 질문 없음): 자기 지목 53% → 사건 기록 64% → 인용 추가 64%로 개선 없음 |
 | 테스트 | `python -m pytest -q -p no:cacheprovider detective_eig/tests` (서버 불필요) |
+
+실험용 옵션 (`run.py`). 끄면 동작과 프롬프트가 기본 실행과 같다. 각 옵션의 실험 결과는 `EXPERIMENTS.md`에 있다.
+
+| 옵션 | 기본 | 하는 일 |
+|---|---|---|
+| `--budget_multiplier 0` | 2 | 질문 없이 첫 턴에 바로 FINISH. 대본만으로 판단한 기준선 |
+| `--forbid_self_accusation` | 꺼짐 | FINISH `suspects`에 탐정 자신을 넣으면 형식 오류로 보고 재작성시킨다 |
+| `--script_casefile` | 꺼짐 | 첫 턴 전에 탐정이 자기 대본만으로 사인, 자기 행동과 그 결과, 시간표, 인물별 혐의·무혐의 사실, 모순을 JSON으로 정리한다(`prompts.casefile_prompt`, 기록은 `casefile.json`). 이후 모든 ASK·FINISH 프롬프트에 넣고, 갱신 호출과 WellPlay에는 넣지 않는다 |
+| `--casefile_quotes` | 꺼짐 | `--script_casefile`과 함께 쓴다. 사인 증거와 행동 결과에 대본 원문 인용을 요구하고, 인용이 대본에 있는지 코드로 확인한다(`validate.validate_casefile`). 인용이 주장을 뒷받침하는지는 확인하지 않는다 |
+| `--allow_self_accusation` | – | 동작 없음. 이전 배치 명령과의 호환용 |
 
 ## 5. 실행 기록 읽는 법
 
@@ -187,8 +203,8 @@ EIG_norm   = EIG / H(Z)                           (H(Z) = 0이면 null)
 | 시간·장소 비교 | 문자열 그대로 | 정규화 규칙 |
 | 가설 품질 | 탐정이 낸 그대로 | 가설이 "범인 이름만 다른" 형태로 나오는 경향을 프롬프트로 다룰지(별도 조건으로) |
 | 데이터 분할 | LM01·LM02 계열이 개발용 | 검증 결과 보고 시 개발용 사건을 제외할지 |
-
-정답이 없는 WellPlay 문항(`english/Eye of Blood` 탐정 CSV 12행)은 원본처럼 오답으로 처리하고, 개수를 `diagnostics.missing_truth_questions`에 남긴다. 대화는 끝났는데 FINISH 이후 채점만 실패한 실행은 `python -m detective_eig.rescore <run_dir>`로 대화를 다시 돌리지 않고 채점만 다시 할 수 있다(`summary.json`에 `rescored`가 표시되고, `elapsed_s`는 null).
+| 탐정 대본의 살해 시도 | 그대로 실행하고, 자기 지목은 오답으로 채점 | 탐정 역할 캐릭터가 대본상 살해를 시도했지만 실제 범인은 아닌 사건을 집계에서 따로 표시할지 |
+| 갱신 호출 입력 | 이번 문답과 직전 가설만 | 대본과 전체 대화를 넣을지(§2.1 주의) |
 
 ## 부록: 관련 연구
 

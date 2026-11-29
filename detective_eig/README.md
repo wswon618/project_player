@@ -38,7 +38,19 @@ python -m detective_eig.rescore logs_detective/full_<tag>/runs/<run_dir>
 
 Experimental options (off by default): `--script_casefile` (case notes from the detective's own
 script before the first turn), `--casefile_quotes` (notes must quote the script verbatim),
-`--forbid_self_accusation` (FINISH may not name the detective). See `PLAYER_design_spec_v2.md`.
+`--forbid_self_accusation` (FINISH may not name the detective), `--contradiction_check` (E8: a separate
+contradiction-check call before FINISH; output in `contradiction.json`), `--third_party_hint` (E8: ASK prompt
+advises verifying a claim through a third player), `--suspect_probe` (E8: measurement-only P(killer) per player
+after every turn, `probes.jsonl`), condition `noclue` (E8: fixed liar, clue block removed; select with `CONDS`).
+Offline: `python -m detective_eig.subq_judge <batch>` (sub-question judge per turn), `python -m detective_eig.qs_eval`
+(question-selection items). See `PLAYER_design_spec_v2.md` and `EXPERIMENTS.md`.
+
+Batch restricted to some conditions: `CONDS=fixed,strategic OUT=... bash detective_eig/run_batch.sh`.
+Aggregate / compare batches: `python -m detective_eig.aggregate <batchA> [<batchB> --compare]`.
+
+Without a vLLM server, `--api hf` runs through the Hugging Face Inference Providers router
+(`--hf_model`, default `Qwen/Qwen3-32B:deepinfra`; `HF_TOKEN` in env or `.env`; cost ledger with `--budget_usd`).
+This is a different model from the main experiments.
 
 ## Modules (spec 13)
 

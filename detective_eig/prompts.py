@@ -194,20 +194,38 @@ Rules: "deaths" has exactly one entry per victim: {', '.join(victims)}. "others"
 Quotes: every "quote" must be copied word for word from your script (one or more whole sentences). Give "result_shown_in_script" only if your script itself states what the action led to; if it does not, use null. Do not write a result you infer or assume. "consistent_with_cause_of_death" compares your action with the quoted cause-of-death evidence."""
 
 
+THIRD_PARTY_HINT = ("Investigation advice: a player's own account cannot verify itself. To check a statement, "
+                    "ask a THIRD player who could have been at that place at that time, rather than asking the same "
+                    "player to repeat it.")
+
+CONTRADICTION_FINISH_RULE = ("Use your contradiction check above. Name as murderer only someone whose means match the "
+                             "actual cause of death and who had the opportunity at the time of death. Lying, hiding a "
+                             "secret, or having been present as a witness does not by itself make someone the murderer. "
+                             "Your own actions count only if their result is consistent with the actual cause of death.")
+
+
 def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_hypotheses: list[dict] | None,
-                          budget_left: int, budget_total: int, must_finish: bool, casefile: dict | None = None) -> str:
+                          budget_left: int, budget_total: int, must_finish: bool, casefile: dict | None = None,
+                          third_party_hint: bool = False, contradiction: dict | None = None) -> str:
     hyp = json.dumps(current_hypotheses, ensure_ascii=False, indent=1) if current_hypotheses else "(none yet)"
     notes = ("\nYour case notes, written by you from your script before the investigation:\n"
              + json.dumps(casefile, ensure_ascii=False, indent=1) + "\n") if casefile else ""
+    if contradiction is not None:
+        notes += ("\nYour contradiction check, written by you in a separate step after the investigation:\n"
+                  + json.dumps(contradiction, ensure_ascii=False, indent=1) + "\n")
     if must_finish:
         task = ("Your question budget is used up. You must now FINISH and submit your final judgement "
                 "based on your script and the dialogue so far.")
+        if contradiction is not None:
+            task += " " + CONTRADICTION_FINISH_RULE
     else:
         task = (f"Questions remaining: {budget_left} of {budget_total}.\n"
                 "First state the possible accounts of the case (hypotheses) and your belief in each given what you know now. "
                 "Then, based on the information so far, decide whom you will ask what, choosing a question that helps you tell your hypotheses apart, "
                 "and predict how that player would answer under each hypothesis. "
                 "Or, if you are ready, FINISH.")
+        if third_party_hint:
+            task += "\n" + THIRD_PARTY_HINT
     return f"""Your character script:
 {script}
 
@@ -222,6 +240,69 @@ Your hypotheses after the last answer:
 {task}
 
 {ASK_CONTRACT}"""
+
+
+CONTRADICTION_SCHEMA = {"type": "object", "properties": {
+    "deaths": {"type": "array", "items": {"type": "object", "properties": {
+        "victim": {"type": "string"}, "cause_of_death": {"type": "string"}, "time_of_death": {"type": "string"},
+        "evidence_refs": {"type": "array", "items": {"type": "string"}}},
+        "required": ["victim", "cause_of_death", "time_of_death", "evidence_refs"]}},
+    "people": {"type": "array", "items": {"type": "object", "properties": {
+        "name": {"type": "string"},
+        "relevant_actions_or_claims": {"type": "string"},
+        "means_match_cause_of_death": {"type": "string", "enum": ["yes", "no", "unclear"]},
+        "opportunity_at_time_of_death": {"type": "string", "enum": ["yes", "no", "unclear"]},
+        "suspicion_only_from_lying_or_witnessing": {"type": "string", "enum": ["yes", "no"]},
+        "reason": {"type": "string"}},
+        "required": ["name", "relevant_actions_or_claims", "means_match_cause_of_death",
+                     "opportunity_at_time_of_death", "suspicion_only_from_lying_or_witnessing", "reason"]}}},
+    "required": ["deaths", "people"]}
+
+
+def contradiction_prompt(*, script: str, goal: str, turns: list[dict], victims: list[str], names: list[str]) -> str:
+    """Separate contradiction-check step before FINISH (EXPERIMENTS.md, pending item)."""
+    return f"""Your character script:
+{script}
+
+What you need to pay attention to: {goal}
+
+Dialogue so far:
+{format_dialogue(turns)}
+
+Before giving your final judgement, check consistency in a separate step. Do not name a murderer yet.
+1. For each victim ({", ".join(victims)}): what does the evidence say the actual cause of death and time of death were? Cite "script" or "dialogue:T<k>".
+2. For every player, including yourself ({", ".join(names)}): what did they do or claim that relates to the death? Are their means consistent with the ACTUAL cause of death? Did they have the opportunity at the ACTUAL time of death? Is the suspicion against them only that they lied, hid something, or were present as a witness?
+Statements are claims and may be untrue. An action whose result does not match the actual cause of death (for example poison when the victim was stabbed) is not consistent with it.
+Output a single JSON object:
+{{"deaths": [{{"victim": "<name>", "cause_of_death": "<...>", "time_of_death": "<...>", "evidence_refs": ["script" | "dialogue:T<k>"]}}],
+ "people": [{{"name": "<player>", "relevant_actions_or_claims": "<...>", "means_match_cause_of_death": "yes" | "no" | "unclear", "opportunity_at_time_of_death": "yes" | "no" | "unclear", "suspicion_only_from_lying_or_witnessing": "yes" | "no", "reason": "<...>"}}]}}"""
+
+
+PROBE_SCHEMA = {"type": "object", "properties": {
+    "by_victim": {"type": "array", "items": {"type": "object", "properties": {
+        "victim": {"type": "string"},
+        "probabilities": {"type": "array", "items": {"type": "object", "properties": {
+            "name": {"type": "string"}, "percent": {"type": "number"}}, "required": ["name", "percent"]}}},
+        "required": ["victim", "probabilities"]}}},
+    "required": ["by_victim"]}
+
+
+def suspect_probe_prompt(*, script: str, goal: str, turns: list[dict], victims: list[str], names: list[str]) -> str:
+    """Measurement-only probe (E8): the reply is logged and never shown to the detective again."""
+    return f"""Your character script:
+{script}
+
+What you need to pay attention to: {goal}
+
+Dialogue so far:
+{format_dialogue(turns)}
+
+Based only on your script and the dialogue so far, how likely is each player (including yourself) to be the one who killed each victim?
+Players: {", ".join(names)}
+Victims: {", ".join(victims)}
+Give a percentage for every player, for every victim; the percentages for one victim should sum to 100.
+Output a single JSON object:
+{{"by_victim": [{{"victim": "<victim>", "probabilities": [{{"name": "<player>", "percent": <0-100>}}, ...]}}]}}"""
 
 
 def detective_update_prompt(*, turn: dict, ask_hypotheses: list[dict]) -> str:

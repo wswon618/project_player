@@ -57,6 +57,8 @@ def run_wellplay(runner, path: str) -> dict:
     tmpl = P.original_prompts()
     script = runner.det.script_upto(runner.act)
     history = P.format_dialogue(runner.turns)
+    if runner.discussion:
+        history = "Public discussion among the players:\n" + P.format_discussion(runner.discussion) + "\n\n" + history
     items = []
     for row in case.eval_rows:
         key = "evaluate_ask_rap" if row["type"] == "a" else "evaluate_ask_rap_multi"
@@ -88,7 +90,8 @@ def run_wellplay(runner, path: str) -> dict:
                             "truncated": r.finish_reason == "length"})
         items.append({"question": row["question"], "type": row["type"], "value": row["value"],
                       "weight": WEIGHT.get(row["value"], 0), "truth": truth,
-                      "common": row_signature(row) in case.eval_common_questions, "samples": samples})
+                      "common": row_signature(row) in case.eval_common_questions,
+                      "answered_by_brief": row["question"] in case.brief_answered_questions, "samples": samples})
 
     def agg(subset):
         n = cfg.wellplay_samples
@@ -111,6 +114,8 @@ def run_wellplay(runner, path: str) -> dict:
         "all": agg(items),
         "common": agg([it for it in items if it["common"]]),
         "condition_specific": agg([it for it in items if not it["common"]]),
+        **({"common_not_answered_by_brief": agg([it for it in items if it["common"] and not it["answered_by_brief"]])}
+           if case.outsider is not None else {}),
         "diagnostics": {
             "empty_answer_counted_correct": sum(s["empty_answer"] and s["is_right"] for it in items for s in it["samples"]),
             "truncated_samples": sum(s["truncated"] for it in items for s in it["samples"]),

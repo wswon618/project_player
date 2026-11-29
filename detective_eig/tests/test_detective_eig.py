@@ -538,3 +538,103 @@ def test_casefile_quotes_must_be_in_script():
     assert validate_casefile(bad, ["V"], ["A"]) == []  # quotes not checked without script (plain mode)
     bad["deaths"][0]["cause_of_death_evidence"][0]["quote"] = ""
     assert any("quote: required" in e for e in validate_casefile(bad, ["V"], ["A"], script=script))
+
+
+# ------------------------------------------------------------ outsider mode
+def test_outsider_case_uses_briefing_all_characters_and_gm_questions():
+    for cond in CONDITIONS:
+        base, case = load_case("LM01", cond), load_case("LM01", cond, outsider=True)
+        assert case.detective == "Investigator" and case.outsider is not None
+        assert case.npcs == case.character_order and len(case.npcs) == len(base.npcs) + 1
+        assert case.characters == base.characters and case.truth == base.truth  # environment unchanged
+        assert {r["question"] for r in case.eval_rows} >= {"How did Zhao Cishan die?"}
+        assert len(case.eval_rows) > len(base.eval_rows)  # GM.csv, not the test agent's CSV
+        brief = case.outsider.acts[0]
+        for leak in ("poison", "pesticide", "blood", "9:40", "basement"):
+            assert leak not in brief.lower()
+    assert sum(r["value"] == "d" for r in load_case("LM01", "strategic", outsider=True).eval_rows) == 3
+    assert not any(r["value"] == "d" for r in load_case("LM01", "original", outsider=True).eval_rows)
+    with pytest.raises(Exception, match="briefing"):
+        load_case("LM03", "original", outsider=True)
+
+
+def test_outsider_episode_prompts_and_scoring(tmp_path):
+    case = load_case("LM01", "strategic", outsider=True)
+    be = make_backend([_ask(target="Zhang Villager"), _finish()])
+    s = Runner(case, RunConfig(), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish" and s["budget"] == 2 * 4 and s["detective"] == "Investigator"
+    det = [c for c in be.calls if c["role"].startswith("detective")]
+    system = Runner(case, RunConfig(), be, str(tmp_path / "s"))._det_system()
+    assert "outside investigator" in system and "You are not the murderer" not in system
+    assert all("Case briefing" in c["user"] and "Your character script" not in c["user"]
+               for c in det if c["role"] == "detective:turn")
+    for c in be.calls:  # no private script text reaches the detective or judges
+        if c["role"].startswith(("detective", "judge:", "wellplay")):
+            assert "Zhang villager\nIn 2015" not in c["user"] and LIAR_SECRET not in c["user"]
+    npc = [c for c in be.calls if c["role"] == "npc:Zhang Villager"][0]
+    assert "Investigator ask you a question" in npc["user"]
+    assert s["finish_score"]["murderer_all_exact"]
+    wp = s["wellplay"]
+    assert wp["common_not_answered_by_brief"]["n_questions"] < wp["common"]["n_questions"]
+    with pytest.raises(ValueError):
+        Runner(case, RunConfig(script_casefile=True), be, str(tmp_path / "x"))
+
+
+# ------------------------------------------------------------ discussion
+def _disc_backend(actions, ask_raw='{"Question1": "Where were you that night when Zhao Cishan died?"}'):
+    inner = make_backend(actions)
+
+    def respond(role, system, user):
+        if role.startswith("disc_intro:"):
+            return "I am " + role.split(":", 1)[1] + "."
+        if role.startswith("disc_ask:"):
+            return ask_raw
+        if role.startswith("disc_reply:"):
+            return "I was at home."
+        return inner.responder(role, system, user)
+    return ScriptedBackend(respond)
+
+
+@pytest.mark.parametrize("outsider", [False, True])
+def test_discussion_runs_before_questions_and_detective_only_watches(tmp_path, outsider):
+    case = load_case("LM01", "strategic", outsider=outsider)
+    f = _finish0(); f["murderer"]["by_victim"][0]["evidence_refs"] = ["discussion:D1"]
+    be = _disc_backend([f])
+    s = Runner(case, RunConfig(run_wellplay=True, discussion_rounds=1, budget_multiplier=0), be, str(tmp_path)).run()
+    assert s["end_reason"] == "budget_exhausted_finish"
+    disc = json.loads((tmp_path / "discussion.json").read_text())
+    players = case.npcs
+    n = len(players)
+    assert [e["kind"] for e in disc[:n]] == ["intro"] * n
+    assert len(disc) == n + 2 * n * (n - 1)  # one question + one answer per ordered pair
+    assert case.detective not in {e["speaker"] for e in disc} | {e["listener"] for e in disc}
+    roles = [c["role"] for c in be.calls]
+    assert roles.index("detective:turn") > max(i for i, r in enumerate(roles) if r.startswith("disc_"))
+    det = [c for c in be.calls if c["role"] == "detective:turn"][0]["user"]
+    assert "Public discussion among the players" in det and "D1:" in det
+    wp = [c for c in be.calls if c["role"] == "wellplay"][0]["user"]
+    assert "Public discussion among the players" in wp
+    # murderer gets the murderer intro text; civilians do not
+    intro = {c["role"].split(":", 1)[1]: c["user"] for c in be.calls if c["role"].startswith("disc_intro:")}
+    assert "You are murderer" in intro["Chief Wang"] and "You are murderer" not in intro["Officer Li"]
+
+
+def test_discussion_refs_validated_and_unparsable_questions_skipped(tmp_path):
+    case = load_case("LM01", "original")
+    names = case.character_order
+    f = _finish0(); f["murderer"]["by_victim"][0]["evidence_refs"] = ["discussion:D99"]
+    assert any("discussion entry" in e for e in validate_finish(f, names, ["Zhao Cishan"], 0, n_discussion=5))
+    assert validate_finish(_finish0(), names, ["Zhao Cishan"], 0) == []
+    be = _disc_backend([_finish0()], ask_raw="not json at all")
+    Runner(case, RunConfig(run_wellplay=False, discussion_rounds=2, budget_multiplier=0), be, str(tmp_path)).run()
+    disc = json.loads((tmp_path / "discussion.json").read_text())
+    assert all(e["kind"] == "intro" for e in disc)
+
+
+def test_discussion_off_by_default(tmp_path):
+    case = load_case("LM01", "original")
+    be = make_backend([_finish0()])
+    Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    assert not any(c["role"].startswith("disc_") for c in be.calls)
+    assert not (tmp_path / "discussion.json").exists()
+    assert not any("Public discussion" in c["user"] for c in be.calls)

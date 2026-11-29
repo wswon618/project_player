@@ -33,7 +33,7 @@ def episode_calls(d: str, recs: list[dict], finish: dict) -> dict:
     det_attempts = [len(r["ask_attempts"]) for r in recs] + [len(r["detective_update"]["attempts"]) for r in recs]
     det_attempts.append(len(finish["attempts"]))
     return {"detective": len(det_attempts), "detective_rewrite": sum(n - 1 for n in det_attempts),
-            "npc": sum(v for k, v in roles.items() if k.startswith("npc:")),
+            "npc": sum(v for k, v in roles.items() if k.startswith(("npc:", "disc_intro:", "disc_ask:", "disc_reply:"))),
             "judge": sum(v for k, v in roles.items() if k.startswith(("judge:", "env:"))),
             "judge_extract_rewrite": sum(len(r["extraction_attempts"]) - 1 for r in recs)}
 
@@ -51,13 +51,15 @@ def main() -> None:
     finish = json.load(open(os.path.join(d, "finish.json"), encoding="utf-8"))
     recs = [json.loads(l) for l in open(os.path.join(d, "turns.jsonl"), encoding="utf-8")]
 
-    case = load_case(meta["variant"], meta["condition"])
+    case = load_case(meta["variant"], meta["condition"], outsider=meta.get("outsider_detective", False))
     cfg = RunConfig(**{"forbid_self_accusation": False, **meta["config"]})  # runs before the rule lacked the key
     backend = VLLMClient(a.base_url, a.served_model, os.path.join(d, "llm_calls.jsonl"))
     runner = Runner(case, cfg, backend, d)
     runner.turns = [{"turn": r["turn"], "target": r["ask"]["target"], "question": r["ask"]["question"],
                      "answer_text": r["npc"]["text"]} for r in recs]
     runner.calls = episode_calls(d, recs, finish)
+    if os.path.exists(os.path.join(d, "discussion.json")):
+        runner.discussion = json.load(open(os.path.join(d, "discussion.json"), encoding="utf-8"))
 
     summary = {
         "variant": case.variant_id, "condition": case.condition, "script": case.script_name,

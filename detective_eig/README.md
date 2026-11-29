@@ -38,7 +38,15 @@ python -m detective_eig.rescore logs_detective/full_<tag>/runs/<run_dir>
 
 Experimental options (off by default): `--script_casefile` (case notes from the detective's own
 script before the first turn), `--casefile_quotes` (notes must quote the script verbatim),
-`--forbid_self_accusation` (FINISH may not name the detective). See `PLAYER_design_spec_v2.md`.
+`--forbid_self_accusation` (FINISH may not name the detective), `--outsider_detective` (the detective is an
+outside investigator with only a case briefing from `outsider_data/`; all characters are NPCs; WellPlay uses GM.csv;
+briefings exist for LM01/LM02 only), `--discussion_rounds K` (PLAYER-style public discussion among the players,
+self-introductions + K open-talk rounds, before the detective's questions; the detective only watches),
+`--max_tokens` (per-call completion limit). See `PLAYER_design_spec_v2.md`.
+
+72B on one 48 GB GPU: `MODEL=Qwen/Qwen2.5-72B-Instruct-AWQ MAX_MODEL_LEN=16384 GPU_UTIL=0.985
+EXTRA_VLLM_ARGS='--max-num-seqs 4' VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1 bash detective_eig/serve_vllm.sh`
+(run with `--max_tokens 4096` or less so prompt + completion fit).
 
 ## Modules (spec 13)
 

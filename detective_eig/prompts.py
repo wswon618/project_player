@@ -94,6 +94,21 @@ The victim(s) in this case: {victims}.
 Always respond in English with a single JSON object and nothing else."""
 
 
+OUTSIDER_DETECTIVE_SYSTEM = """You are playing a text-based "Murder Mystery" game as an outside investigator.
+Rules:
+1. Each player has a private character script that the others cannot see. You are not one of the players and have no script: you know only the case briefing and what players actually tell you.
+2. There may be one or more murderers among the players. Murderers may lie and may try to shift suspicion onto others.
+3. Other players are asked to answer honestly from what they know, and to say so when they do not know. However, any player may have personal matters they would rather keep private, and it is not known in advance whether anyone is concealing something. A statement is a claim made by a player, not an established fact.
+4. Players are not mistaken about their own memories; untrue statements are deliberate.
+5. Each turn you either ASK one player one question, or FINISH and submit your final judgement. Every question you actually send uses one unit of your question budget, including questions answered with "I don't know", refusals, or lies. When the budget is used up you must FINISH.
+6. Nobody will tell you during the investigation whether your reasoning is right.
+
+You are {name}, the outside investigator. The players are: {others}.
+The victim(s) in this case: {victims}.
+In evidence_refs, "script" means the case briefing.
+Always respond in English with a single JSON object and nothing else."""
+
+
 CLAIM_RULES = """Claim fields (the same rules apply to predicted and extracted claims):
 - "subject" is the person who performs the action or is in the state ("enter", "be at home", "take money"). Use the player's name, never "I"/"me"/"he". For an unspecified person use "anyone" (never "no one"/"nobody"; express absence with polarity "deny").
 - "observer" is the person who reports having seen or heard the event, or null when the claim states the action itself without reporting a sighting. "B saw A enter" -> subject A, observer B. "B did not see anyone enter" -> subject "anyone", observer B, polarity "deny". "I was at home" said by B -> subject B, observer null. "C told me he saw A" -> subject A, observer C, knowledge_source "hearsay".
@@ -140,6 +155,38 @@ Format rules:
 - evidence_refs may only be "script" (your own script) or "dialogue:T<k>" for turn k of the dialogue below.
 - murderer.by_victim must contain exactly one entry per victim listed in the rules.
 """ + CLAIM_RULES
+
+
+def format_discussion(entries: list[dict]) -> str:
+    """Public discussion among the players (PLAYER self-introduction + open talk), D<k> numbered."""
+    out = []
+    for e in entries:
+        if e["kind"] == "intro":
+            out.append(f"D{e['d']}: {e['speaker']} (self-introduction): {e['text']}")
+        elif e["kind"] == "question":
+            out.append(f"D{e['d']}: {e['speaker']} asked {e['listener']}: {e['text']}")
+        else:
+            out.append(f"D{e['d']}: {e['speaker']} answered {e['listener']}: {e['text']}")
+    return "\n".join(out)
+
+
+def discussion_intro_prompt(*, script: str, goal: str, is_murderer: bool) -> str:
+    """Original self_intro_intro / self_intro_intro_murder with the full script (no RAG).
+    The original main.py passes the civilian text to murderers and vice versa; here murderers
+    get the murderer text."""
+    key = "self_intro_intro_murder" if is_murderer else "self_intro_intro"
+    return english_mode(original_prompts()[key].format(current_script=script, goal=goal))
+
+
+def discussion_question_prompt(*, victim: str, target: str, script: str, chat_history: str,
+                               is_murderer: bool) -> str:
+    """Original sensor_question_get(_murder), sensors off, question_number 1, full script and
+    full public discussion instead of RAG retrieval."""
+    key = "sensor_question_get_murder" if is_murderer else "sensor_question_get"
+    p = original_prompts()[key]
+    return english_mode(p.replace("{character}", target).replace("{summary}", "").replace("{victim}", victim)
+                        .replace("{question_number}", "1").replace("{current_script}", script)
+                        .replace("{chat_history}", chat_history or "(none)"))
 
 
 def format_dialogue(turns: list[dict]) -> str:
@@ -195,20 +242,26 @@ Quotes: every "quote" must be copied word for word from your script (one or more
 
 
 def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_hypotheses: list[dict] | None,
-                          budget_left: int, budget_total: int, must_finish: bool, casefile: dict | None = None) -> str:
+                          budget_left: int, budget_total: int, must_finish: bool, casefile: dict | None = None,
+                          outsider: bool = False, discussion: list[dict] | None = None) -> str:
     hyp = json.dumps(current_hypotheses, ensure_ascii=False, indent=1) if current_hypotheses else "(none yet)"
     notes = ("\nYour case notes, written by you from your script before the investigation:\n"
              + json.dumps(casefile, ensure_ascii=False, indent=1) + "\n") if casefile else ""
     if must_finish:
         task = ("Your question budget is used up. You must now FINISH and submit your final judgement "
-                "based on your script and the dialogue so far.")
+                "based on your " + ("case briefing" if outsider else "script") + " and the dialogue so far.")
     else:
         task = (f"Questions remaining: {budget_left} of {budget_total}.\n"
                 "First state the possible accounts of the case (hypotheses) and your belief in each given what you know now. "
                 "Then, based on the information so far, decide whom you will ask what, choosing a question that helps you tell your hypotheses apart, "
                 "and predict how that player would answer under each hypothesis. "
                 "Or, if you are ready, FINISH.")
-    return f"""Your character script:
+    header = "Case briefing:" if outsider else "Your character script:"
+    if discussion:
+        notes += ("\nPublic discussion among the players before your questioning (you watched it; you did not take part). "
+                  "Statements are claims, not established facts. You may cite an entry as \"discussion:D<k>\" in evidence_refs.\n"
+                  + format_discussion(discussion) + "\n")
+    return f"""{header}
 {script}
 
 What you need to pay attention to: {goal}

@@ -35,6 +35,13 @@ def main() -> None:
                     help="detective first writes structured case notes from its own script (spec v2 §3)")
     ap.add_argument("--casefile_quotes", action="store_true",
                     help="with --script_casefile: case-note results and cause-of-death evidence must quote the script")
+    ap.add_argument("--outsider_detective", action="store_true",
+                    help="experimental: detective is an outside investigator with only the case briefing "
+                         "(outsider_data/); all characters are NPCs; WellPlay uses GM.csv")
+    ap.add_argument("--discussion_rounds", type=int, default=0,
+                    help="experimental: PLAYER-style public discussion among the players (self-introductions + this "
+                         "many open-talk rounds) before the detective's questions; the detective watches it")
+    ap.add_argument("--max_tokens", type=int, default=8192, help="per-call completion limit")
     ap.add_argument("--allow_self_accusation", action="store_true",
                     help="no-op, kept for runs launched while the rule was briefly on by default (now the default)")
     ap.add_argument("--allow_non_dev", action="store_true",
@@ -43,15 +50,19 @@ def main() -> None:
     if a.variant not in DEV_VARIANTS and not a.allow_non_dev:
         raise SystemExit(f"{a.variant} is not a dev variant {DEV_VARIANTS}; validation runs are on hold (spec 16.4)")
 
-    case = load_case(a.variant, a.condition)
+    case = load_case(a.variant, a.condition, outsider=a.outsider_detective)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    outdir = os.path.join(a.out_root, f"{a.variant}_{a.condition}_{stamp}")
+    tag = ("_outsider" if a.outsider_detective else "") + (f"_disc{a.discussion_rounds}" if a.discussion_rounds else "")
+    outdir = os.path.join(a.out_root, f"{a.variant}_{a.condition}{tag}_{stamp}")
     os.makedirs(outdir, exist_ok=True)
     cfg = RunConfig(budget_multiplier=a.budget_multiplier, npc_visibility=a.npc_visibility,
                     run_wellplay=not a.no_wellplay, model=a.model_id,
-                    forbid_self_accusation=a.forbid_self_accusation, script_casefile=a.script_casefile, casefile_quotes=a.casefile_quotes)
+                    forbid_self_accusation=a.forbid_self_accusation, script_casefile=a.script_casefile, casefile_quotes=a.casefile_quotes,
+                    discussion_rounds=a.discussion_rounds, max_tokens=a.max_tokens)
     with open(os.path.join(outdir, "case.json"), "w", encoding="utf-8") as f:
         json.dump({"variant": a.variant, "condition": a.condition, "detective": case.detective,
+                   "outsider_detective": a.outsider_detective,
+                   "outsider_brief": case.outsider.acts[0] if case.outsider else None,
                    "npcs": case.npcs, "transform_log": case.transform_log, "config": asdict(cfg)},
                   f, ensure_ascii=False, indent=1)
     backend = VLLMClient(a.base_url, a.served_model, os.path.join(outdir, "llm_calls.jsonl"))

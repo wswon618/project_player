@@ -43,6 +43,9 @@ class RunConfig:
                                         # its own script before the first turn; notes go into every turn prompt
     casefile_quotes: bool = False       # with script_casefile: cause-of-death evidence and action results must
                                         # quote the detective's script verbatim (code-verified, 1 rewrite)
+    discussion_rounds: int = 0          # opt-in (2026-11-27): PLAYER-style public discussion among the players
+                                        # (self-introductions + this many open-talk rounds) before the detective
+                                        # asks; the detective watches it. 0 = off
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -60,10 +63,13 @@ class Runner:
         self.case, self.cfg, self.llm, self.outdir = case, cfg, backend, outdir
         os.makedirs(outdir, exist_ok=True)
         self.turns: list[dict] = []
-        self.det = case.characters[case.detective]
+        self.det = case.outsider or case.characters[case.detective]
+        if case.outsider is not None and cfg.script_casefile:
+            raise ValueError("script_casefile needs a character script; not available in outsider mode")
         self.npc_names = case.npcs
         self.all_names = case.character_order
         self.calls = {"detective": 0, "detective_rewrite": 0, "npc": 0, "judge": 0, "judge_extract_rewrite": 0}
+        self.discussion: list[dict] = []
         if case.n_acts > 1:
             # spec 16.2: per-act turn allocation is undecided; current data has single-block scripts.
             raise NotImplementedError("multi-act scripts present; per-act turn budget is undecided (spec 16.2)")
@@ -80,7 +86,8 @@ class Runner:
 
     # ------------------------------------------------------------ detective
     def _det_system(self) -> str:
-        return P.DETECTIVE_SYSTEM.format(name=self.det.name, others=", ".join(self.npc_names),
+        tmpl = P.OUTSIDER_DETECTIVE_SYSTEM if self.case.outsider is not None else P.DETECTIVE_SYSTEM
+        return tmpl.format(name=self.det.name, others=", ".join(self.npc_names),
                                          victims=", ".join(self.det.victims))
 
     def _detective_call(self, role: str, prompt: str, schema: dict, check) -> tuple[dict, list[dict]]:
@@ -109,9 +116,9 @@ class Runner:
     # ------------------------------------------------------------------ NPC
     def _npc_history(self, name: str) -> str:
         rows = [t for t in self.turns if self.cfg.npc_visibility == "public" or t["target"] == name]
+        out = [P.format_discussion(self.discussion)] if self.discussion else []
         if not rows:
-            return ""
-        out = []
+            return "\n".join(out)
         for t in rows:
             who = "you" if t["target"] == name else t["target"]
             out.append(f"{self.det.name} asked {who}: {t['question']}\n{t['target']} answered: {t['answer_text']}")
@@ -125,7 +132,7 @@ class Runner:
             return "strategic_liar" if self.case.condition == "strategic" else "fixed_liar"
         return "honest"
 
-    def _npc_reply(self, name: str, question: str) -> tuple[str, str]:
+    def _npc_system(self, name: str) -> tuple[str, str, list[str]]:
         ch = self.case.characters[name]
         others = [n for n in self.all_names if n != name]
         killed = [v for v, k in zip(ch.victims, ch.kill_by_me) if k == 1]
@@ -133,13 +140,62 @@ class Runner:
         system = P.npc_system(name, others, killed)
         if role == "strategic_liar":
             system = P.strategic_liar_system(system, self.case.truth["secret"])
-        user = P.npc_reply_prompt(asker=self.det.name, question=question, script=ch.script_upto(self.act),
-                                  goal=ch.goal_upto(self.act), chat_history=self._npc_history(name),
+        return system, role, killed
+
+    def _npc_reply(self, name: str, question: str, asker: str | None = None, history: str | None = None,
+                   role_tag: str = "npc") -> tuple[str, str]:
+        ch = self.case.characters[name]
+        system, role, killed = self._npc_system(name)
+        user = P.npc_reply_prompt(asker=asker or self.det.name, question=question, script=ch.script_upto(self.act),
+                                  goal=ch.goal_upto(self.act),
+                                  chat_history=self._npc_history(name) if history is None else history,
                                   victim=",".join(killed) if killed else None, is_murderer=bool(killed))
         self.calls["npc"] += 1
-        r = single(self.llm, role=f"npc:{name}", system=system, user=user,
+        r = single(self.llm, role=f"{role_tag}:{name}", system=system, user=user,
                    temperature=self.cfg.npc_temperature, max_tokens=self.cfg.max_tokens)
         return r.text.strip(), role
+
+    # ----------------------------------------------------------- discussion
+    def _npc_say(self, name: str, role_tag: str, user: str) -> str:
+        system, _, _ = self._npc_system(name)
+        self.calls["npc"] += 1
+        r = single(self.llm, role=f"{role_tag}:{name}", system=system, user=user,
+                   temperature=self.cfg.npc_temperature, max_tokens=self.cfg.max_tokens)
+        return r.text.strip()
+
+    def _disc_add(self, kind: str, speaker: str, listener: str | None, text: str, **extra) -> None:
+        self.discussion.append({"d": len(self.discussion) + 1, "kind": kind, "speaker": speaker,
+                                "listener": listener, "text": text, **extra})
+
+    def _run_discussion(self) -> None:
+        """PLAYER self-introduction + open talk among the players (the detective only watches).
+        Original prompts with the full script and full public history instead of RAG; no sensors and no
+        suspect pruning; every player asks every other player one question per own victim per round."""
+        from .wellplay import _parse
+        players = list(self.npc_names)
+        for name in players:
+            ch = self.case.characters[name]
+            text = self._npc_say(name, "disc_intro", P.discussion_intro_prompt(
+                script=ch.script_upto(self.act), goal=ch.goal_upto(self.act), is_murderer=ch.is_murderer))
+            self._disc_add("intro", name, None, text)
+        for rnd in range(1, self.cfg.discussion_rounds + 1):
+            for asker in players:
+                ch = self.case.characters[asker]
+                for victim, killed in zip(ch.victims, ch.kill_by_me):
+                    for target in players:
+                        if target == asker:
+                            continue
+                        hist = P.format_discussion(self.discussion)
+                        raw = self._npc_say(asker, "disc_ask", P.discussion_question_prompt(
+                            victim=victim, target=target, script=ch.script_upto(self.act), chat_history=hist,
+                            is_murderer=killed == 1))
+                        qs = [str(v).strip() for v in _parse(raw).values() if str(v).strip()][:1]
+                        if not qs:  # original: unparsable question JSON -> this pair is skipped
+                            continue
+                        self._disc_add("question", asker, target, qs[0], round=rnd, victim=victim)
+                        answer, _ = self._npc_reply(target, qs[0], asker=asker, history=hist, role_tag="disc_reply")
+                        self._disc_add("answer", target, asker, answer, round=rnd, victim=victim)
+        self._write("discussion.json", self.discussion)
 
     # ---------------------------------------------------------------- judges
     def _judge(self, role: str, user: str, schema: dict) -> dict:
@@ -247,12 +303,15 @@ class Runner:
                     lambda o: validate_casefile(o, self.det.victims, self.npc_names,
                                                 script=self.det.script_upto(self.act) if self.cfg.casefile_quotes else None))
                 self._write("casefile.json", {"output": casefile, "attempts": cf_attempts})
+            if self.cfg.discussion_rounds > 0:
+                self._run_discussion()
             while True:
                 must_finish = asked >= budget
                 prompt = P.detective_turn_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
                                                  turns=self.turns, current_hypotheses=hyps_for_prompt,
                                                  budget_left=budget - asked, budget_total=budget, must_finish=must_finish,
-                                                 casefile=casefile)
+                                                 casefile=casefile, outsider=self.case.outsider is not None,
+                                                 discussion=self.discussion)
                 parsed: dict = {}
 
                 def check(out, must_finish=must_finish):
@@ -261,7 +320,8 @@ class Runner:
                         return ["action: the question budget is used up; action must be 'FINISH'"]
                     if act == "FINISH":
                         return validate_finish(out, self.all_names, self.det.victims, len(self.turns),
-                                               self_name=self.det.name if self.cfg.forbid_self_accusation else None)
+                                               self_name=self.det.name if self.cfg.forbid_self_accusation else None,
+                                               n_discussion=len(self.discussion))
                     if act == "ASK":
                         errs, comp = validate_ask(out, self.npc_names)
                         parsed["comp"] = comp

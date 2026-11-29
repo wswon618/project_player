@@ -28,7 +28,7 @@ def canon_person(x) -> str:
     indefinite pronouns collapsed to "anyone"; null stays ""."""
     t = " ".join(str(x or "").lower().split())
     return "anyone" if t in INDEFINITE_PERSONS else t
-EVIDENCE_REF_RE = re.compile(r"^(script|dialogue:T\d+)$")
+EVIDENCE_REF_RE = re.compile(r"^(script|dialogue:T\d+|discussion:D\d+)$")
 
 
 def _is_prob(x) -> bool:
@@ -200,19 +200,23 @@ def validate_ask(out: dict, npc_names: list[str]) -> tuple[list[str], dict | Non
     return [], {"belief": belief_n, "likelihood": lik_n}
 
 
-def _validate_refs(refs, where: str, errors: list[str], max_turn: int) -> None:
+def _validate_refs(refs, where: str, errors: list[str], max_turn: int, max_disc: int = 0) -> None:
     if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
         errors.append(f"{where}: must be a list of strings")
         return
     for r in refs:
         if not EVIDENCE_REF_RE.match(r):
-            errors.append(f"{where}: invalid reference {r!r}; use 'script' or 'dialogue:T<k>'")
+            allowed = "'script', 'dialogue:T<k>'" + (" or 'discussion:D<k>'" if max_disc else "")
+            errors.append(f"{where}: invalid reference {r!r}; use {allowed}")
         elif r.startswith("dialogue:T") and not (1 <= int(r[10:]) <= max_turn):
             errors.append(f"{where}: {r!r} refers to a turn that did not happen (turns 1..{max_turn})")
+        elif r.startswith("discussion:D") and not (1 <= int(r[12:]) <= max_disc):
+            errors.append(f"{where}: {r!r} refers to a discussion entry that does not exist"
+                          + (f" (D1..D{max_disc})" if max_disc else " (there was no discussion)"))
 
 
 def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns: int,
-                    self_name: str | None = None) -> list[str]:
+                    self_name: str | None = None, n_discussion: int = 0) -> list[str]:
     """``self_name``: if given, the detective may not list itself as a suspect. This enforces the
     premise stated in the detective rules ("You are not the murderer"); it is a rule check, not a
     content hint (added 2026-11-11 after 33/141 full-run FINISHes accused the detective)."""
@@ -255,7 +259,7 @@ def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns
                     errors.append(f"murderer.by_victim[{i}]: status {st!r} requires an empty suspects list")
                 if not isinstance(e.get("explanation"), str):
                     errors.append(f"murderer.by_victim[{i}].explanation: must be a string")
-                _validate_refs(e.get("evidence_refs"), f"murderer.by_victim[{i}].evidence_refs", errors, n_turns)
+                _validate_refs(e.get("evidence_refs"), f"murderer.by_victim[{i}].evidence_refs", errors, n_turns, n_discussion)
             for v in victims:
                 if v not in seen:
                     errors.append(f"murderer.by_victim: missing entry for victim {v!r}")
@@ -276,7 +280,7 @@ def validate_finish(out: dict, all_names: list[str], victims: list[str], n_turns
                 errors.append(f"additional_liar.{k}: must be a string or null")
             if ex != "present" and al.get(k) not in (None, ""):
                 errors.append(f"additional_liar.{k}: must be null unless existence is 'present'")
-        _validate_refs(al.get("evidence_refs"), "additional_liar.evidence_refs", errors, n_turns)
+        _validate_refs(al.get("evidence_refs"), "additional_liar.evidence_refs", errors, n_turns, n_discussion)
     ru = out.get("remaining_uncertainties")
     if not isinstance(ru, list) or not all(isinstance(x, str) for x in ru):
         errors.append("remaining_uncertainties: must be a list of strings")

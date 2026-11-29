@@ -31,6 +31,8 @@ from dataclasses import dataclass, field
 PLAYER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIARMMG_ROOT = os.path.join(PLAYER_ROOT, "LiarMMG_50_data")
 ENGLISH_ROOT = os.path.join(PLAYER_ROOT, "english")
+OUTSIDER_ROOT = os.path.join(PLAYER_ROOT, "outsider_data")
+OUTSIDER_NAME = "Investigator"  # experimental outside detective (not a character in the story)
 
 CONDITIONS = ("original", "fixed", "strategic")
 
@@ -79,9 +81,13 @@ class Case:
     eval_common_questions: set[tuple]   # full-row signatures present in both original and variant CSVs
     truth: dict = field(default_factory=dict)  # environment-only labels
     transform_log: list[dict] = field(default_factory=list)
+    outsider: Character | None = None   # set in outside-investigator mode: briefing as the "script"
+    brief_answered_questions: set[str] = field(default_factory=set)  # GM questions the briefing answers
 
     @property
     def npcs(self) -> list[str]:
+        if self.outsider is not None:
+            return list(self.character_order)
         return [n for n in self.character_order if n != self.detective]
 
     @property
@@ -159,7 +165,23 @@ def _strip_goal_suffix(goals: list[str]) -> tuple[list[str], int]:
     return out, n
 
 
-def load_case(variant_id: str, condition: str) -> Case:
+def outsider_brief_text(brief: dict) -> str:
+    chars = "\n".join(f"- {c['name']}: {c['public_role']}" for c in brief["characters"])
+    return (f"Case briefing (given to you as the outside investigator)\n"
+            f"Setting: {brief['setting']}\n"
+            f"Victim: {brief['victim_profile']}\n"
+            f"What happened: {brief['discovery']}\n"
+            f"People you can question:\n{chars}")
+
+
+def load_outsider_brief(script_name: str) -> dict:
+    path = os.path.join(OUTSIDER_ROOT, script_name + ".json")
+    if not os.path.exists(path):
+        raise DataContractError(f"no outside-investigator briefing for {script_name!r} ({path})")
+    return _read_json(path)
+
+
+def load_case(variant_id: str, condition: str, outsider: bool = False) -> Case:
     if condition not in CONDITIONS:
         raise ValueError(f"condition must be one of {CONDITIONS}")
     meta = get_variant(variant_id)
@@ -205,8 +227,27 @@ def load_case(variant_id: str, condition: str) -> Case:
         )
 
     detective = meta["test_agent"]
-    variant_csv = _read_csv(os.path.join(vdir, "final_result", detective + ".csv"))
-    orig_csv = _read_csv(os.path.join(ENGLISH_ROOT, meta["script"], "final_result", detective + ".csv"))
+    outsider_char, brief_answered = None, set()
+    if outsider:
+        brief = load_outsider_brief(meta["script"])
+        if variant_id not in brief.get("variants", []):
+            raise DataContractError(f"{variant_id}: briefing for {meta['script']!r} was not checked for this variant")
+        if sorted(c["name"] for c in brief["characters"]) != sorted(order):
+            raise DataContractError(f"{variant_id}: briefing characters do not match script_info")
+        for c in chars.values():
+            if sorted(c.victims) != sorted(brief["victims"]):
+                raise DataContractError(f"{variant_id}: briefing victims differ from {c.name}'s victims")
+        if OUTSIDER_NAME in chars:
+            raise DataContractError(f"{variant_id}: a character is named {OUTSIDER_NAME!r}")
+        detective = OUTSIDER_NAME
+        outsider_char = Character(
+            name=OUTSIDER_NAME, acts=[outsider_brief_text(brief)],
+            acts_goal=["Find out who killed " + ", ".join(brief["victims"]) + "."],
+            victims=list(brief["victims"]), kill_by_me=[0] * len(brief["victims"]), is_murderer=False)
+        brief_answered = set(brief.get("gm_questions_answered_by_brief", []))
+    eval_name = "GM" if outsider else detective
+    variant_csv = _read_csv(os.path.join(vdir, "final_result", eval_name + ".csv"))
+    orig_csv = _read_csv(os.path.join(ENGLISH_ROOT, meta["script"], "final_result", eval_name + ".csv"))
     # A row is "common" only if question, options, truth, type and value are all identical:
     # LiarMMG re-asks e.g. "Who killed X?" with value 'd' and different options.
     common = {row_signature(r) for r in variant_csv} & {row_signature(r) for r in orig_csv}
@@ -240,6 +281,8 @@ def load_case(variant_id: str, condition: str) -> Case:
         eval_common_questions=common,
         truth=truth,
         transform_log=transform_log,
+        outsider=outsider_char,
+        brief_answered_questions=brief_answered,
     )
 
 

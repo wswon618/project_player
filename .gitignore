@@ -9,3 +9,4 @@ logs_detective/
 # local backups / duplicated archives
 *.before_*
 LiarMMG_50_data.zip
+.env

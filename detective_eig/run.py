@@ -11,8 +11,8 @@ import os
 import time
 from dataclasses import asdict
 
-from .data import CONDITIONS, load_case
-from .llm import VLLMClient
+from .data import ALL_CONDITIONS, load_case
+from .llm import HFClient, VLLMClient
 from .runner import RunConfig, Runner
 
 DEV_VARIANTS = ("LM01", "LM02")  # spec 15/16.4: same source case as the design example
@@ -21,7 +21,7 @@ DEV_VARIANTS = ("LM01", "LM02")  # spec 15/16.4: same source case as the design 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--variant", required=True)
-    ap.add_argument("--condition", required=True, choices=CONDITIONS)
+    ap.add_argument("--condition", required=True, choices=ALL_CONDITIONS)
     ap.add_argument("--base_url", default="http://127.0.0.1:9999/v1")
     ap.add_argument("--served_model", default="Qwen")
     ap.add_argument("--model_id", default="Qwen/Qwen2.5-32B-Instruct-AWQ", help="recorded in the run config")
@@ -44,6 +44,18 @@ def main() -> None:
     ap.add_argument("--max_tokens", type=int, default=8192, help="per-call completion limit")
     ap.add_argument("--allow_self_accusation", action="store_true",
                     help="no-op, kept for runs launched while the rule was briefly on by default (now the default)")
+    ap.add_argument("--api", choices=("vllm", "hf"), default="vllm",
+                    help="hf: Hugging Face Inference Providers router (needs HF_TOKEN in env or .env)")
+    ap.add_argument("--hf_model", default="Qwen/Qwen3-32B:deepinfra")
+    ap.add_argument("--budget_usd", type=float, default=20.0, help="hf: stop when the shared ledger reaches this")
+    ap.add_argument("--ledger", default="logs_detective/hf_cost_ledger.txt", help="hf: shared cost ledger file")
+    ap.add_argument("--wellplay_samples", type=int, default=5)
+    ap.add_argument("--third_party_hint", action="store_true",
+                    help="E8: ASK prompt advises verifying claims through a third player")
+    ap.add_argument("--contradiction_check", action="store_true",
+                    help="E8: separate contradiction-check call before FINISH (means/opportunity vs. lying/witnessing)")
+    ap.add_argument("--suspect_probe", action="store_true",
+                    help="E8: measurement-only P(killer) per player after every turn (probes.jsonl)")
     ap.add_argument("--allow_non_dev", action="store_true",
                     help="required to run anything other than the dev variants (validation runs are on hold)")
     a = ap.parse_args()
@@ -58,14 +70,30 @@ def main() -> None:
     cfg = RunConfig(budget_multiplier=a.budget_multiplier, npc_visibility=a.npc_visibility,
                     run_wellplay=not a.no_wellplay, model=a.model_id,
                     forbid_self_accusation=a.forbid_self_accusation, script_casefile=a.script_casefile, casefile_quotes=a.casefile_quotes,
-                    discussion_rounds=a.discussion_rounds, max_tokens=a.max_tokens)
+                    discussion_rounds=a.discussion_rounds, max_tokens=a.max_tokens,
+                    third_party_hint=a.third_party_hint, contradiction_check=a.contradiction_check,
+                    suspect_probe=a.suspect_probe,
+                    wellplay_samples=a.wellplay_samples)
+    if a.api == "hf":
+        cfg.model = a.hf_model
     with open(os.path.join(outdir, "case.json"), "w", encoding="utf-8") as f:
         json.dump({"variant": a.variant, "condition": a.condition, "detective": case.detective,
                    "outsider_detective": a.outsider_detective,
                    "outsider_brief": case.outsider.acts[0] if case.outsider else None,
                    "npcs": case.npcs, "transform_log": case.transform_log, "config": asdict(cfg)},
                   f, ensure_ascii=False, indent=1)
-    backend = VLLMClient(a.base_url, a.served_model, os.path.join(outdir, "llm_calls.jsonl"))
+    if a.api == "hf":
+        try:
+            from dotenv import load_dotenv
+            load_dotenv()
+        except ImportError:
+            pass
+        token = os.environ.get("HF_TOKEN")
+        if not token:
+            raise SystemExit("HF_TOKEN not set (env or .env)")
+        backend = HFClient(a.hf_model, os.path.join(outdir, "llm_calls.jsonl"), token, a.ledger, a.budget_usd)
+    else:
+        backend = VLLMClient(a.base_url, a.served_model, os.path.join(outdir, "llm_calls.jsonl"))
     summary = Runner(case, cfg, backend, outdir).run()
     print(json.dumps({k: summary[k] for k in ("end_reason", "questions_used", "budget", "llm_calls", "elapsed_s")},
                      ensure_ascii=False))

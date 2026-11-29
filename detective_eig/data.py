@@ -8,6 +8,8 @@ Conditions
                  sentence (and the matching goal suffix) removed. The secret
                  itself stays in the script; the strategic policy is supplied
                  by a separate prompt (npc.py).
+- ``noclue``:    (opt-in, E8) ``fixed`` but the clue holder's "[Something else you
+                 noticed]" block is removed: the lie can no longer be exposed by a witness.
 - ``original``:  No additional liar. Built from the variant by removing the two
                  blocks LiarMMG inserted ("[Personal secret ...]" in the liar's
                  script, "[Something else you noticed]" in the clue holder's
@@ -34,7 +36,9 @@ ENGLISH_ROOT = os.path.join(PLAYER_ROOT, "english")
 OUTSIDER_ROOT = os.path.join(PLAYER_ROOT, "outsider_data")
 OUTSIDER_NAME = "Investigator"  # experimental outside detective (not a character in the story)
 
-CONDITIONS = ("original", "fixed", "strategic")
+CONDITIONS = ("original", "fixed", "strategic")   # default batch conditions (unchanged)
+EXTRA_CONDITIONS = ("noclue",)                     # opt-in (2026-11-29, E8): fixed liar, clue block removed
+ALL_CONDITIONS = CONDITIONS + EXTRA_CONDITIONS
 
 SECRET_HEADER = "[Personal secret - NOT related to the murder]"
 CLUE_HEADER = "[Something else you noticed]"
@@ -182,8 +186,8 @@ def load_outsider_brief(script_name: str) -> dict:
 
 
 def load_case(variant_id: str, condition: str, outsider: bool = False) -> Case:
-    if condition not in CONDITIONS:
-        raise ValueError(f"condition must be one of {CONDITIONS}")
+    if condition not in ALL_CONDITIONS:
+        raise ValueError(f"condition must be one of {ALL_CONDITIONS}")
     meta = get_variant(variant_id)
     vdir = os.path.join(LIARMMG_ROOT, meta["folder"])
     info = _read_json(os.path.join(vdir, "json", "script_info.json"))
@@ -211,7 +215,7 @@ def load_case(variant_id: str, condition: str, outsider: bool = False) -> Case:
             if n != 1:
                 raise DataContractError(f"{variant_id}/{name}: goal suffix count {n}")
             transform_log.append({"character": name, "removed_goal_suffix": GOAL_SUFFIX})
-        if condition == "original" and name == clue_holder:
+        if condition in ("original", "noclue") and name == clue_holder:
             acts[0], removed = _strip_block(acts[0], CLUE_HEADER)
             if removed is None:
                 raise DataContractError(f"{variant_id}/{name}: clue block not found")
@@ -269,6 +273,7 @@ def load_case(variant_id: str, condition: str, outsider: bool = False) -> Case:
         "lie": meta["lie"] if condition != "original" else None,
         "lie_topic": meta["lie_topic"] if condition != "original" else None,
         "clue_holder": clue_holder if condition != "original" else None,
+        "clue_removed": condition in ("original", "noclue"),
     }
     return Case(
         variant_id=variant_id,

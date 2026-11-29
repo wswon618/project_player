@@ -638,3 +638,135 @@ def test_discussion_off_by_default(tmp_path):
     assert not any(c["role"].startswith("disc_") for c in be.calls)
     assert not (tmp_path / "discussion.json").exists()
     assert not any("Public discussion" in c["user"] for c in be.calls)
+
+
+# ------------------------------------------------------------- E8 options (2026-11-29)
+def _cc_backend(actions):
+    be = make_backend(actions)
+    orig = be.responder
+
+    def responder(role, system, user):
+        if role == "detective:contradiction":
+            return json.dumps({"deaths": [{"victim": "Zhao Cishan", "cause_of_death": "stabbed", "time_of_death": "21:30",
+                                           "evidence_refs": ["script"]}],
+                               "people": [{"name": "Hu Investigate", "relevant_actions_or_claims": "took money",
+                                           "means_match_cause_of_death": "no", "opportunity_at_time_of_death": "unclear",
+                                           "suspicion_only_from_lying_or_witnessing": "yes", "reason": "theft only"}]})
+        return orig(role, system, user)
+
+    be.responder = responder
+    return be
+
+
+def test_contradiction_check_runs_before_finish_and_reaches_prompt(tmp_path):
+    case = load_case("LM01", "fixed")
+    # early FINISH -> check runs -> FINISH asked again (second FINISH is accepted)
+    be = _cc_backend([_ask(), _finish(), _finish()])
+    s = Runner(case, RunConfig(run_wellplay=False, contradiction_check=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish" and s["questions_used"] == 1
+    roles = [c["role"] for c in be.calls]
+    i = roles.index("detective:contradiction")
+    assert roles[i + 1] == "detective:turn"
+    assert "contradiction check" in be.calls[i + 1]["user"] and "means match the actual cause" in be.calls[i + 1]["user"]
+    assert (tmp_path / "contradiction.json").exists()
+    # the check sees only the detective's own script and dialogue
+    assert LIAR_SECRET not in be.calls[i]["user"] and "[Something else you noticed]" not in be.calls[i]["user"]
+
+
+def test_options_off_leave_prompts_unchanged(tmp_path):
+    case = load_case("LM01", "fixed")
+    be = make_backend([_ask(), _finish()])
+    Runner(case, RunConfig(run_wellplay=False), be, str(tmp_path)).run()
+    assert "detective:contradiction" not in [c["role"] for c in be.calls]
+    assert all("THIRD player" not in c["user"] for c in be.calls)
+
+
+def test_third_party_hint_only_in_ask_prompts(tmp_path):
+    case = load_case("LM01", "fixed")
+    be = make_backend([_ask(), _finish()])
+    Runner(case, RunConfig(run_wellplay=False, third_party_hint=True), be, str(tmp_path)).run()
+    turn_calls = [c for c in be.calls if c["role"] == "detective:turn"]
+    assert "THIRD player" in turn_calls[0]["user"]
+
+
+def test_noclue_condition_keeps_liar_and_removes_only_clue():
+    from detective_eig.data import CLUE_HEADER, SECRET_HEADER
+    for v in load_variants():
+        fx, nc = load_case(v["id"], "fixed"), load_case(v["id"], "noclue")
+        ch, liar = v["clue_holder"], v["liar"]
+        assert CLUE_HEADER in fx.characters[ch].acts[0] and CLUE_HEADER not in nc.characters[ch].acts[0]
+        assert nc.characters[liar].acts == fx.characters[liar].acts and SECRET_HEADER in nc.characters[liar].acts[0]
+        assert nc.truth["liar"] == liar and nc.truth["clue_removed"] and not fx.truth["clue_removed"]
+        assert nc.eval_rows == fx.eval_rows
+
+
+def _probe_backend(actions, reply=None):
+    be = make_backend(actions)
+    orig = be.responder
+
+    def responder(role, system, user):
+        if role == "detective:probe":
+            return reply or json.dumps({"by_victim": [{"victim": "Zhao Cishan", "probabilities": [
+                {"name": "chief wang", "percent": 30}, {"name": "Hu Investigate", "percent": 50},
+                {"name": "Officer Li", "percent": 20}]}]})
+        if role == "judge:subq":
+            return json.dumps({"turns": [{"turn": 1, "S1_killer_evidence": 0, "S2_exonerate": 0, "S3_probe_lie": 1,
+                                          "S4_lie_exposed": 1, "S5_misled": 0, "S6_redundant": 0}]})
+        return orig(role, system, user)
+
+    be.responder = responder
+    return be
+
+
+def test_suspect_probe_logged_each_turn_and_never_fed_back(tmp_path):
+    case = load_case("LM01", "fixed")
+    be = _probe_backend([_ask(), _finish()])
+    s = Runner(case, RunConfig(run_wellplay=False, suspect_probe=True), be, str(tmp_path)).run()
+    probes = [json.loads(l) for l in (tmp_path / "probes.jsonl").read_text().splitlines()]
+    assert [p["after_turns"] for p in probes] == [0, 1]
+    d = probes[0]["by_victim"]["Zhao Cishan"]
+    assert abs(sum(d.values()) - 1) < 1e-9 and abs(d["Chief Wang"] - 0.3) < 1e-9 and d[case.detective] == 0.0
+    later = [c for c in be.calls if c["role"] in ("detective:turn", "detective:update")]
+    assert all('"percent"' not in c["user"] for c in later)
+    assert s["llm_calls"]["probe"] == 2
+
+
+def test_suspect_probe_bad_output_does_not_end_run(tmp_path):
+    case = load_case("LM01", "fixed")
+    be = _probe_backend([_ask(), _finish()], reply="not json at all")
+    s = Runner(case, RunConfig(run_wellplay=False, suspect_probe=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish"
+    assert all("error" in json.loads(l) for l in (tmp_path / "probes.jsonl").read_text().splitlines())
+
+
+def test_subq_judge_and_aggregate_on_a_run(tmp_path):
+    from detective_eig import aggregate, subq_judge
+    case = load_case("LM01", "fixed")
+    run = tmp_path / "batch" / "runs" / "LM01_fixed_20261129-000000"
+    be = _probe_backend([_ask(), _finish()])
+    Runner(case, RunConfig(run_wellplay=False, suspect_probe=True), be, str(run)).run()
+    res = subq_judge.judge_run(str(run), be)
+    assert res["turns"][0]["S4_lie_exposed"] == 1 and not res["missing_turns"]
+    judge_call = [c for c in be.calls if c["role"] == "judge:subq"][0]
+    assert "Chief Wang" in judge_call["user"]  # judge sees the truth (env only)
+    (run / "subq_judge.json").write_text(json.dumps(res))
+    m = aggregate.run_metrics(str(run), aggregate._variants())
+    assert m["finished"] and m["subq_S4_lie_exposed"] == 1.0 and m["p_true_last"] == pytest.approx(0.3)
+    summ = aggregate.summarize([m])
+    assert "probe_quadrants" in summ and summ["subq_S3_probe_lie"] == 1.0
+
+
+def test_forced_finish_after_early_contradiction_check_is_not_budget_exhaustion(tmp_path):
+    case = load_case("LM01", "fixed")
+    Runner(case, RunConfig(run_wellplay=False, contradiction_check=True),
+           _cc_backend([_ask(), _finish(), _finish()]), str(tmp_path)).run()
+    fin = json.loads((tmp_path / "finish.json").read_text())
+    assert fin["budget_exhausted"] is False and fin["after_turns"] == 1
+
+
+@pytest.mark.parametrize("opt", ["suspect_probe", "contradiction_check"])
+def test_e8_options_rejected_with_outsider_or_discussion(tmp_path, opt):
+    with pytest.raises(ValueError, match="not supported"):
+        Runner(load_case("LM01", "fixed", outsider=True), RunConfig(**{opt: True}), make_backend([]), str(tmp_path / "a"))
+    with pytest.raises(ValueError, match="not supported"):
+        Runner(load_case("LM01", "fixed"), RunConfig(**{opt: True}, discussion_rounds=1), make_backend([]), str(tmp_path / "b"))

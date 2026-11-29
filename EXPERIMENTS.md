@@ -12,6 +12,7 @@
 | 2026-11-11 | 탐정의 자기 지목은 형식 오류가 아니라 오답으로 채점. `--forbid_self_accusation`은 기본 꺼짐 | E4 |
 | 2026-11-11 | `--script_casefile`, `--casefile_quotes`는 기본 꺼짐 | E5 |
 | 2026-11-11 | 질문 없는 기준선(`--budget_multiplier 0`)을 비교 기준으로 쓴다 | E3 |
+| 2026-11-29 | Action Item(`--contradiction_check`, `--third_party_hint`), 정답 기준 지표(`--suspect_probe`), `noclue` 조건, 서브 질문 판정(`subq_judge.py`), 질문 선택 평가(`qs_eval.py`) 추가. 모두 기본 꺼짐 | E8 |
 
 ## E1. 검증셋 전체 실행 (`full_20261110`)
 
@@ -121,11 +122,33 @@ WellPlay "Who killed" 정답률과 실행별 평균 EIG의 상관:
 - 거짓말쟁이와 단서 보유자 모두에게 질문하지 않은 실행에서는 맞힌 경우가 없었다. 질문한 실행에서도 무작위 수준을 넘지 못했다.
 - **결론**: 진술 간 모순으로 누가 거짓말하는지 가려내지 못한다. E5의 자기 대본 모순을 놓치는 것과 같은 약점으로 본다.
 
+## E8. Action Item과 정답 기준 지표 (계획, 2026-11-29)
+
+- **목적**: E2·E5·E6·E7 분석에서 나온 Action Item을 E1과 같은 모델·같은 설정에서 실행해 비교한다. E6에서 필요하다고 한 정답 기준 지표도 함께 잰다.
+- **추가한 옵션** (모두 기본 꺼짐. 끄면 기존 동작·프롬프트와 같다)
+  - `--contradiction_check` (**모순 판정 분리**, 보류 항목을 구현): FINISH 직전에 별도 호출로 실제 사인·사망 시각과, 탐정 자신을 포함한 각 인물의 수단·기회가 양립하는지, 의심이 거짓말·목격 때문만인지를 정리하게 한다(`contradiction.json`). 그 결과와 "수단이 실제 사인과 맞고 그 시각에 기회가 있던 사람만 범인으로 지목한다. 거짓말·비밀·목격만으로는 범인이 아니다"라는 규칙을 FINISH 프롬프트에 넣는다. 예산 전에 FINISH를 고르면 판정을 먼저 하고 FINISH를 다시 받는다(질문은 더 하지 않음). 근거: E2·E5(자기 지목, 사인과 자기 행동의 모순을 놓침).
+  - `--third_party_hint` (**제3자 확인 힌트**): ASK 프롬프트에 "주장은 스스로를 증명하지 못한다. 그 시각·장소에 있었을 제3자에게 확인하라" 한 줄을 넣는다. 근거: E7, 그리고 질문 선택 문항에서 오답 대부분이 거짓말한 본인에게 다시 묻는 보기였던 결과(아래 `qs_eval`).
+  - `--suspect_probe` (**정답 기준 지표**): 질문 전과 매 턴 뒤에 별도 호출로 "각 인물이 범인일 확률"을 받아 `probes.jsonl`에 남긴다. 탐정 프롬프트에는 다시 넣지 않는다. `aggregate.py`가 진범 확률 변화(실현 정보이득), 엔트로피 감소와 진범 확률 변화의 4분면, EIG와의 상관을 계산한다. 근거: E6.
+  - 조건 `noclue`: fixed에서 단서 보유자의 `[Something else you noticed]` 블록만 지운다. 거짓말을 드러낼 목격자가 없을 때를 본다. 기본 배치 조건에는 들어가지 않는다(`CONDS`로 지정).
+- **추가한 오프라인 스크립트**
+  - `subq_judge.py`: 끝난 실행의 각 턴을 정답을 아는 판정기가 서브 질문 6개(진범 증거, 혐의 해소, 거짓말 추궁, 거짓말 발각, 오도, 중복)로 채점한다(`subq_judge.json`). 중간발표 피드백("질문 평가를 서브 질문으로 나눠 LLM이 평가")을 반영했다. E1 기록에도 돌릴 수 있다.
+  - `qs_eval.py`: 변형마다 있는 질문 선택 문항(4지선다)을 맥락별(none / script / script_hint / game / game_hint)로 평가한다.
+  - `aggregate.py`: 배치 집계와 두 배치의 짝지은 비교(McNemar, 부호 검정).
+- **동작 확인** (HF `Qwen/Qwen3-32B`로 각 1판, 효과 판단용 아님): 세 옵션과 `noclue` 모두 끝까지 돌았다. `qs_eval`은 50문항 기준 none 9/50, script 6/50, script_hint 19/50이었다. script 오답 44개 중 39개가 거짓말한 본인에게 묻는 보기였다.
+- **실행 순서** (fixed 우선, 시간이 되면 strategic 추가):
+  1. `CONDS=fixed,noclue OUT=logs_detective/e8_base EXTRA_ARGS="--suspect_probe" WORKERS=4 bash detective_eig/run_batch.sh`
+  2. `CONDS=fixed OUT=logs_detective/e8_check EXTRA_ARGS="--suspect_probe --contradiction_check" WORKERS=4 bash detective_eig/run_batch.sh`
+  3. `CONDS=fixed OUT=logs_detective/e8_hint EXTRA_ARGS="--suspect_probe --third_party_hint" WORKERS=4 bash detective_eig/run_batch.sh`
+  4. `python -m detective_eig.subq_judge logs_detective/<배치>` (E1 포함 각 배치)
+  5. `python -m detective_eig.qs_eval --ctx none,script,script_hint,game,game_hint --batch logs_detective/e8_base`
+- **비교**: `python -m detective_eig.aggregate logs_detective/e8_base logs_detective/e8_check --compare`. E1(`full_20261110`)과도 같은 방식으로 비교한다. 정답 기준 지표는 `--suspect_probe`를 켠 배치끼리만 비교할 수 있어서 `e8_base`를 따로 돌린다.
+- **결과**: (실행 후 기록)
+
 ## 보류 중
 
 - **더 큰 모델로 E3·E5 반복**: 모델 한계인지 구조 문제인지 가리기 위한 실험이다.
   - 후보는 `Qwen/Qwen2.5-72B-Instruct-AWQ`(약 41GB)이고, GPU 0·1번을 함께 써야 한다. 명세상 GPU 1번 외 사용은 승인이 필요하다.
   - `/data` 디스크 여유가 40GB라 들어가지 않는다. 저장 위치가 정해지면 받는다.
   - 예상 시간(32B 대비 1.3–1.5배): 질문 없는 기준선 original 50개 40–50분, 전체 실험 16–19시간
-- **모순 판정 단계 분리**: "사인 증거와 내 행동이 양립하는가"를 별도 호출로 묻는 방식. 미구현이다.
+- **모순 판정 단계 분리**: "사인 증거와 내 행동이 양립하는가"를 별도 호출로 묻는 방식. E8에서 `--contradiction_check`로 구현했다.
 - **탐정 갱신 vs 기준 베이즈 보정 비교**: 탐정이 자기 예측과 어긋나게 갱신하는지 확인한다. E1 기록만으로 계산할 수 있다.

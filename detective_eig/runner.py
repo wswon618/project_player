@@ -46,6 +46,12 @@ class RunConfig:
     discussion_rounds: int = 0          # opt-in (2026-11-27): PLAYER-style public discussion among the players
                                         # (self-introductions + this many open-talk rounds) before the detective
                                         # asks; the detective watches it. 0 = off
+    third_party_hint: bool = False      # opt-in (2026-11-29, E8): ASK prompt advises verifying a claim via a third player
+    contradiction_check: bool = False   # opt-in (2026-11-29, E8): separate contradiction-check call before FINISH;
+                                        # its output goes into the FINISH prompt with a means/opportunity rule
+    suspect_probe: bool = False         # opt-in (2026-11-29, E8): after every turn (and before the first) ask the
+                                        # detective, in a separate measurement-only call, for P(killer) per player;
+                                        # logged to probes.jsonl, never fed back (truth-based IG in aggregate.py)
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -66,6 +72,9 @@ class Runner:
         self.det = case.outsider or case.characters[case.detective]
         if case.outsider is not None and cfg.script_casefile:
             raise ValueError("script_casefile needs a character script; not available in outsider mode")
+        if (cfg.suspect_probe or cfg.contradiction_check) and (case.outsider is not None or cfg.discussion_rounds):
+            # their prompts show only the character script and the detective's dialogue (no briefing/discussion)
+            raise ValueError("suspect_probe / contradiction_check are not supported with outsider or discussion mode yet")
         self.npc_names = case.npcs
         self.all_names = case.character_order
         self.calls = {"detective": 0, "detective_rewrite": 0, "npc": 0, "judge": 0, "judge_extract_rewrite": 0}
@@ -112,6 +121,53 @@ class Runner:
                 return out, attempts
             cur_prompt = P.rewrite_prompt(prompt, r.text, errors)
         raise RunEnd("detective_output_failure", json.dumps(attempts[-1]["errors"], ensure_ascii=False))
+
+    @staticmethod
+    def _match_name(x, names: list[str]) -> str | None:
+        t = " ".join(str(x or "").lower().split())
+        if not t:
+            return None
+        for n in names:
+            if n.lower() == t:
+                return n
+        hits = [n for n in names if t in n.lower() or n.lower() in t]
+        return hits[0] if len(hits) == 1 else None
+
+    def _probe(self) -> None:
+        """Measurement-only suspect distribution; failures are logged, never end the run."""
+        if not self.cfg.suspect_probe:
+            return
+        self.calls["probe"] = self.calls.get("probe", 0) + 1
+        rec = {"after_turns": len(self.turns)}
+        try:
+            r = single(self.llm, role="detective:probe", system=self._det_system(),
+                       user=P.suspect_probe_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
+                                                   turns=self.turns, victims=self.det.victims, names=self.all_names),
+                       temperature=self.cfg.detective_temperature, max_tokens=self.cfg.max_tokens,
+                       json_schema=P.PROBE_SCHEMA)
+            out = parse_json(r.text)
+            dist = {}
+            for e in out.get("by_victim", []):
+                v = self._match_name(e.get("victim", ""), self.det.victims) or e.get("victim")
+                raw = {}
+                for it in e.get("probabilities", []):
+                    n = self._match_name(it.get("name", ""), self.all_names)
+                    try:
+                        val = max(float(it.get("percent", 0)), 0.0)
+                    except (TypeError, ValueError):
+                        val = 0.0
+                    if n:
+                        raw[n] = raw.get(n, 0.0) + val
+                z = sum(raw.values())
+                dist[v] = ({n: raw.get(n, 0.0) / z for n in self.all_names} if z > 0
+                           else {n: 1 / len(self.all_names) for n in self.all_names})
+                if z <= 0:
+                    rec.setdefault("warnings", []).append(f"{v}: all zero, uniform used")
+            rec["by_victim"] = dist
+        except (LLMSystemError, json.JSONDecodeError, ValueError, AttributeError) as e:
+            rec["error"] = str(e)[:300]
+        with open(os.path.join(self.outdir, "probes.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     # ------------------------------------------------------------------ NPC
     def _npc_history(self, name: str) -> str:
@@ -303,15 +359,29 @@ class Runner:
                     lambda o: validate_casefile(o, self.det.victims, self.npc_names,
                                                 script=self.det.script_upto(self.act) if self.cfg.casefile_quotes else None))
                 self._write("casefile.json", {"output": casefile, "attempts": cf_attempts})
+            contradiction = None
+            force_finish = False
+            self._probe()  # after_turns = 0
             if self.cfg.discussion_rounds > 0:
                 self._run_discussion()
             while True:
-                must_finish = asked >= budget
+                must_finish = asked >= budget or force_finish
+                if must_finish and self.cfg.contradiction_check and contradiction is None:
+                    contradiction, cc_attempts = self._detective_call(
+                        "detective:contradiction",
+                        P.contradiction_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
+                                               turns=self.turns, victims=self.det.victims, names=self.all_names),
+                        P.CONTRADICTION_SCHEMA,
+                        lambda o: [] if isinstance(o.get("people"), list) and isinstance(o.get("deaths"), list)
+                        else ["deaths and people must be lists"])
+                    self._write("contradiction.json", {"output": contradiction, "attempts": cc_attempts,
+                                                       "after_turns": len(self.turns)})
                 prompt = P.detective_turn_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
                                                  turns=self.turns, current_hypotheses=hyps_for_prompt,
                                                  budget_left=budget - asked, budget_total=budget, must_finish=must_finish,
                                                  casefile=casefile, outsider=self.case.outsider is not None,
-                                                 discussion=self.discussion)
+                                                 discussion=self.discussion, third_party_hint=self.cfg.third_party_hint,
+                                                 contradiction=contradiction)
                 parsed: dict = {}
 
                 def check(out, must_finish=must_finish):
@@ -331,10 +401,14 @@ class Runner:
                 out, attempts = self._detective_call(
                     "detective:turn", prompt, P.FINISH_SCHEMA if must_finish else P.ACTION_SCHEMA, check)
                 turn_no = len(self.turns) + 1
+                if out["action"] == "FINISH" and self.cfg.contradiction_check and contradiction is None:
+                    force_finish = True  # early FINISH: run the check first, then ask for FINISH again
+                    continue
                 if out["action"] == "FINISH":
                     finish = {"output": out, "attempts": attempts, "after_turns": len(self.turns),
-                              "budget_exhausted": must_finish}
-                    end_reason = "budget_exhausted_finish" if must_finish else "finish"
+                              "budget_exhausted": asked >= budget}  # not must_finish: a forced FINISH after an
+                                                                     # early contradiction check is not budget exhaustion
+                    end_reason = "budget_exhausted_finish" if asked >= budget else "finish"
                     break
 
                 comp = parsed["comp"]
@@ -382,6 +456,7 @@ class Runner:
                     "budget": {"used": asked, "total": budget},
                 }
                 self._append_turn(rec)
+                self._probe()
         except RunEnd as e:
             end_reason, end_detail = e.reason, e.detail
         except LLMSystemError as e:

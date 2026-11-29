@@ -42,11 +42,23 @@ script before the first turn), `--casefile_quotes` (notes must quote the script 
 outside investigator with only a case briefing from `outsider_data/`; all characters are NPCs; WellPlay uses GM.csv;
 briefings exist for LM01/LM02 only), `--discussion_rounds K` (PLAYER-style public discussion among the players,
 self-introductions + K open-talk rounds, before the detective's questions; the detective only watches),
-`--max_tokens` (per-call completion limit). See `PLAYER_design_spec_v2.md`.
+`--max_tokens` (per-call completion limit), `--contradiction_check` (E8: a separate
+contradiction-check call before FINISH; output in `contradiction.json`), `--third_party_hint` (E8: ASK prompt
+advises verifying a claim through a third player), `--suspect_probe` (E8: measurement-only P(killer) per player
+after every turn, `probes.jsonl`), condition `noclue` (E8: fixed liar, clue block removed; select with `CONDS`).
+Offline: `python -m detective_eig.subq_judge <batch>` (sub-question judge per turn), `python -m detective_eig.qs_eval`
+(question-selection items). See `PLAYER_design_spec_v2.md` and `EXPERIMENTS.md`.
 
 72B on one 48 GB GPU: `MODEL=Qwen/Qwen2.5-72B-Instruct-AWQ MAX_MODEL_LEN=16384 GPU_UTIL=0.985
 EXTRA_VLLM_ARGS='--max-num-seqs 4' VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1 bash detective_eig/serve_vllm.sh`
 (run with `--max_tokens 4096` or less so prompt + completion fit).
+
+Batch restricted to some conditions: `CONDS=fixed,strategic OUT=... bash detective_eig/run_batch.sh`.
+Aggregate / compare batches: `python -m detective_eig.aggregate <batchA> [<batchB> --compare]`.
+
+Without a vLLM server, `--api hf` runs through the Hugging Face Inference Providers router
+(`--hf_model`, default `Qwen/Qwen3-32B:deepinfra`; `HF_TOKEN` in env or `.env`; cost ledger with `--budget_usd`).
+This is a different model from the main experiments.
 
 ## Modules (spec 13)
 

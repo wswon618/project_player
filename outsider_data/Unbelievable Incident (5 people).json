@@ -1,0 +1,39 @@
+{
+ "script": "Unbelievable Incident (5 people)",
+ "variants": [
+  "LM36",
+  "LM37"
+ ],
+ "victims": [
+  "Zhang Eba"
+ ],
+ "setting": "H University, one of the best universities in the country, on the night of the Zhongyuan (Ghost) Festival. Six students, the five characters and Zhang Eba, sneaked onto campus at about 11 pm through the back door to explore the old teaching building, which is said to be haunted. In the dark the group became separated, and Zhang Eba never came to the agreed meeting place, the principal's statue.",
+ "victim_profile": "Zhang Eba, an H University student and the son of the rich and powerful chairman of the Zhang consortium. He is known on campus for his arrogance and for getting his way with his family's money.",
+ "characters": [
+  {
+   "name": "Hao Guimi",
+   "public_role": "A first-year student at H University and Lin Xiaohua's good friend."
+  },
+  {
+   "name": "Lin Xiaohua",
+   "public_role": "A first-year student at H University and Zhang Eba's fiancee, an engagement arranged by their families."
+  },
+  {
+   "name": "Wang Xuexi",
+   "public_role": "An H University student who went to the same high school as Zhang Eba and is part of his circle."
+  },
+  {
+   "name": "Li Xiaodi",
+   "public_role": "An H University student, one of Zhang Eba's most loyal followers."
+  },
+  {
+   "name": "Zhao Shuaige",
+   "public_role": "An H University student from a seemingly rich family, Zhang Eba's good friend; he proposed the night's adventure as a bet with Zhang Eba."
+  }
+ ],
+ "discovery": "The day after the adventure, news came that Zhang Eba was dead, and the five who had been with him that night were summoned as suspects.",
+ "gm_questions_answered_by_brief": [
+  "What is the relationship between Zhang Eba and Lin Xiaohua?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Unbelievable Incident (5 people)/json). Left out on purpose: where and when Zhang Eba died, cause of death, the state of the body, who found him, everyone's movements after the group split up, and all private grudges against Zhang Eba."
+}

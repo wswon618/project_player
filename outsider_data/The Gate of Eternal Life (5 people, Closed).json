@@ -1,0 +1,44 @@
+{
+ "script": "The Gate of Eternal Life (5 people, Closed)",
+ "variants": [
+  "LM22",
+  "LM23"
+ ],
+ "victims": [
+  "Wang Tingting"
+ ],
+ "setting": "An island rich in minerals, home of Longevity Gate, the mining power built by Chu Wanhu (Chu Wanhou) over the past twenty years. Dates are given in years of the Sea Calendar; the case takes place in the 55th year.",
+ "victim_profile": "Wang Tingting, Chu Wanhu's young wife, married to him in the 45th year of the Sea Calendar. As Chu Wanhu's health and memory declined, she took over running the affairs of Longevity Gate.",
+ "characters": [
+  {
+   "name": "Chu Chuan",
+   "public_role": "The young master of Longevity Gate, Chu Wanhu's son. He grew up on the island and is known as a pampered playboy."
+  },
+  {
+   "name": "Chu Wanhou",
+   "public_role": "Chu Wanhu, master of Longevity Gate and a mining tycoon, Wang Tingting's husband. In recent years his health and memory have badly declined."
+  },
+  {
+   "name": "Li Hao",
+   "public_role": "A bodyguard of Longevity Gate, highly skilled in martial arts."
+  },
+  {
+   "name": "Ma San",
+   "public_role": "The chief steward of Longevity Gate, who manages the household's affairs large and small."
+  },
+  {
+   "name": "Su Shengce",
+   "public_role": "The island's doctor, known as Divine Doctor Su, who handles all medical matters at Longevity Gate."
+  }
+ ],
+ "discovery": "On September 27th of the 55th year of the Sea Calendar, Wang Tingting was found dead in the bedroom she shared with Chu Wanhu.",
+ "gm_questions_answered_by_brief": [
+  "What is the relationship between Wang Tingting and Chu Wanhou?",
+  "What is the relationship between Wang Tingting and Li Hao?",
+  "What is the relationship between Wang Tingting and Ma San?",
+  "What is the relationship between Chu Chuan and Chu Wanhou?",
+  "What is the relationship between Chu Wanhou and Ma San?",
+  "Where was Wang Tingting killed?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/The Gate of Eternal Life (5 people, Closed)/json). The household roles (wife, son, steward, bodyguard, doctor) are public and answer some GM relationship questions; only the date is given, not the hour. Left out on purpose: cause of death, the state of the body, who found her, everyone's movements that evening, the forbidden area, Tang Yaoyao, Chu Chuan's parentage and all other secrets."
+}

@@ -1,0 +1,44 @@
+{
+ "script": "Oriental Star Cruise Incident (open to 5 people)",
+ "variants": [
+  "LM07",
+  "LM08",
+  "LM09"
+ ],
+ "victims": [
+  "Liu Qi"
+ ],
+ "setting": "The Oriental Star, a cruise ship with a passenger bar where a resident jazz singer performs. The ship's former captain, Yang Chenlin, died a year ago, after which Hong became captain.",
+ "victim_profile": "Liu Qi, the chief officer (first mate) of the Oriental Star. He was promoted to the post about a year ago, after the former captain's death; the second officer reports to him.",
+ "characters": [
+  {
+   "name": "Singer Lin",
+   "public_role": "Lin Ruotong, 31, the resident jazz singer of the ship's bar for about a year; she works under the bar manager."
+  },
+  {
+   "name": "Han Chengwu (Han the Attendant or Han the Crew Member)",
+   "public_role": "Han, 25, a cabin attendant on the Oriental Star since last September and a former ballet dancer."
+  },
+  {
+   "name": "Zhang Erfu (Second Officer Zhang or Zhang the Second Mate)",
+   "public_role": "Zhang, 34, the ship's second officer, seven years on board and a direct subordinate of Liu Qi."
+  },
+  {
+   "name": "Manager Xiu",
+   "public_role": "Xiu Renjie, 32, manager of the ship's bar for two years and Singer Lin's direct superior."
+  },
+  {
+   "name": "Captain Hong",
+   "public_role": "Hong, 38, twelve years on board, captain of the Oriental Star for the past year."
+  }
+ ],
+ "discovery": "One evening during a voyage, the crew were told that Liu Qi had been found dead in the ship's warehouse (storeroom).",
+ "gm_questions_answered_by_brief": [
+  "Where was Liu Qi killed?",
+  "What is the relationship between Manager Xi and Captain Hong?",
+  "What is the relationship between Zhang Erfu (Second Officer Zhang or Zhang the Second Mate) and Manager Xi?",
+  "What is the relationship between Singer Lin and Manager Xi?",
+  "What is the relationship between Singer Lin and Zhang Erfu (Second Officer Zhang or Zhang the Second Mate)?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Oriental Star Cruise Incident (open to 5 people)/json), checked against the LM07-LM09 variants. Left out on purpose: cause of death, wounds, the time of death relative to the evening's fireworks, who found the body, anyone's movements, the ship's guns, the VVIP incident, and every private relationship with the victim."
+}

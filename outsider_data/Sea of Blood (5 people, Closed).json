@@ -1,0 +1,43 @@
+{
+ "script": "Sea of Blood (5 people, Closed)",
+ "variants": [
+  "LM41",
+  "LM42",
+  "LM43"
+ ],
+ "victims": [
+  "Jia Meili",
+  "Qin Laoda"
+ ],
+ "setting": "Qingbei High School, an elite boarding high school. June 1, 2018 was the last Friday before the college entrance exam; after that day the graduating students went home to prepare. That evening, Grade 12 Class 7 held a farewell dinner at a restaurant near the school, and many students then went back to the dormitories to collect their luggage.",
+ "victim_profile": "Jia Meili, an art (music) student in Grade 12 Class 7, beautiful and elegant. Qin Laoda, a student in Grade 12 Class 7, son of the famous musician Qin Zhuanjia; arrogant, with poor grades, and the leader of a small group of followers.",
+ "characters": [
+  {
+   "name": "Wei Xiaodi",
+   "public_role": "A student in Grade 12 Class 7, one of Qin Laoda's close followers."
+  },
+  {
+   "name": "Xiao Tiyu",
+   "public_role": "Head of the school's PE department and the class's PE teacher, a former basketball player. He and Xue Meiniang are the school's well-known 'golden couple'."
+  },
+  {
+   "name": "Xue Meiniang",
+   "public_role": "The class's music teacher, a former minor singer, who joined the school in 2016. Xiao Tiyu's girlfriend."
+  },
+  {
+   "name": "Zheng Youhao",
+   "public_role": "A quiet, academically excellent student in Grade 12 Class 7 who has been part of Qin Laoda's group since 2016."
+  },
+  {
+   "name": "Zhuang Qingchun",
+   "public_role": "An art (music) student in Grade 12 Class 7, a good piano player and Jia Meili's close friend."
+  }
+ ],
+ "discovery": "Later that night, Jia Meili and Qin Laoda were both found dead at the school, and the police summoned the five of them.",
+ "gm_questions_answered_by_brief": [
+  "What is the relationship between Jia Meili and Xiao Tiyu?",
+  "What is the relationship between Jia Meili and Xue Meiniang?",
+  "What is the relationship between Wei Xiaodi and Zheng Youhao?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Sea of Blood (5 people, Closed)/json). Left out on purpose: where in the school and exactly when each victim died, causes of death, the state of the bodies, who found them, everyone's movements after the dinner, and all secret relationships, family ties and grudges."
+}

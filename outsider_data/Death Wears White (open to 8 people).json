@@ -1,0 +1,66 @@
+{
+ "script": "Death Wears White (open to 8 people)",
+ "variants": [
+  "LM48",
+  "LM49",
+  "LM50"
+ ],
+ "victims": [
+  "Hans Li Morette"
+ ],
+ "setting": "The emergency department of Brighton Hospital, a public hospital in Detroit, in the evening. An armed young man forced his way into the emergency department with his badly wounded brother, barricaded the door and is holding everyone inside as hostages.",
+ "victim_profile": "Dr. Hans Li Morette, a gifted surgeon in the emergency department, seen as a rising star of surgery. He is the twin brother of Dr. Drake Li Morette and the husband of Gale Li Morette.",
+ "characters": [
+  {
+   "name": "Richard Berkeley",
+   "public_role": "Dean (chief administrator) of Brighton Hospital; he rarely comes down to the emergency department."
+  },
+  {
+   "name": "Drake Li Morette",
+   "public_role": "A doctor in the emergency department who spends most of his time on research in the laboratory; Hans's twin brother."
+  },
+  {
+   "name": "Frank Bijeli",
+   "public_role": "The gunshot-wounded man brought into the emergency department by his brother Tony."
+  },
+  {
+   "name": "Father Tom",
+   "public_role": "A famous TV evangelist known for 'miracle' healings, who often visits the hospital."
+  },
+  {
+   "name": "Sylvia Costa",
+   "public_role": "Head nurse of the emergency department."
+  },
+  {
+   "name": "Tony Bijeli",
+   "public_role": "The armed young man holding the emergency department hostage; Frank's younger brother."
+  },
+  {
+   "name": "Elaine Carter",
+   "public_role": "A surgical intern in the emergency department, working under Dr. Paloski for about six months."
+  },
+  {
+   "name": "Gale Li Morette",
+   "public_role": "A lawyer, Hans Li Morette's wife."
+  },
+  {
+   "name": "Andrew Paloski",
+   "public_role": "A world-famous surgeon in the emergency department, Hans's former teacher."
+  }
+ ],
+ "discovery": "That evening, Dr. Hans Li Morette was found dead in the laboratory of the emergency department.",
+ "gm_questions_answered_by_brief": [
+  "Where was Hans Li Morette killed?",
+  "What is the relationship between Drake Li Morette and Gale Li Morette?",
+  "What is the relationship between Drake Li Morette and Richard Berkeley?",
+  "What is the relationship between Richard Berkeley and Andrew Paloski?",
+  "What is the relationship between Richard Berkeley and Sylvia Costa?",
+  "What is the relationship between Richard Berkeley and Drake Li Morette?",
+  "What is the relationship between Frank Bijeli and Tony?",
+  "What is the relationship between Tony and Frank Bijeli?",
+  "What is the relationship between Head Nurse Costa and Richard Berkeley?",
+  "What is the relationship between Gale Li Morette and Hans Li Morette?",
+  "What is the relationship between Elaine Carter and Hans Li Morette?"
+ ],
+ "provenance": "Written by hand from the nine original character scripts (english/Death Wears White (open to 8 people)/json); the laboratory is named because everyone in the emergency department saw the body there. Left out on purpose: cause of death, the state of the body, who found it and when, the time of death, everyone's movements, why the brothers broke into the hospital, and every hidden identity (undercover police, twin swap, organ trafficking, faked miracles)."
+}

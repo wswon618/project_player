@@ -1,0 +1,63 @@
+{
+ "script": "Unfinished Love (open to 7 people)",
+ "variants": [
+  "LM38",
+  "LM39",
+  "LM40"
+ ],
+ "victims": [
+  "Lin Weiren",
+  "Gu Minghe"
+ ],
+ "setting": "The Lin family manor, on the evening of the engagement party of Lin Xi and Su Yang, about a month after June 21. Guests arrived in the late afternoon and the party began at 9 pm. At about 10 pm, as the couple were about to cut the engagement cake, the lights in the party hall suddenly went out for a few minutes.",
+ "victim_profile": "Lin Weiren, Lin Xi's father, the dean of Renhe Hospital and a well-known medical expert. Gu Minghe, president of Gu's Medical Device Company, father of Gu Qing and Gu Yu; the Lin and Gu families have been friends for generations.",
+ "characters": [
+  {
+   "name": "Lin Xi",
+   "public_role": "24, a violinist, Lin Weiren's daughter and Su Yang's fiancee. She returned a year ago from medical treatment in the United States."
+  },
+  {
+   "name": "Chen Jingwen",
+   "public_role": "22, a reporter, Gu Yu's girlfriend."
+  },
+  {
+   "name": "Shen Cheng",
+   "public_role": "The housekeeper of the Lin manor, who has worked there for 13 years."
+  },
+  {
+   "name": "Lin Yang",
+   "public_role": "28, a psychiatrist with his own clinic, Lin Weiren's son and Lin Xi's elder brother; Gu Qing's boyfriend."
+  },
+  {
+   "name": "Gu Qing",
+   "public_role": "25, a cellist, Gu Minghe's daughter and Gu Yu's elder sister; Lin Xi's childhood friend."
+  },
+  {
+   "name": "Su Yang",
+   "public_role": "24, director of cardiac surgery at Renhe Hospital, Lin Weiren's student, Lin Xi's attending doctor and now her fiance."
+  },
+  {
+   "name": "Gu Yu",
+   "public_role": "24, general manager of Gu's Medical Device Company, Gu Minghe's son; Lin Xi's childhood sweetheart and former boyfriend."
+  }
+ ],
+ "discovery": "On the morning of June 21, about a month before the party, Gu Minghe was found dead in his office; that case is unsolved. On the night of the party, shortly after the lights came back on, the guests learned that Lin Weiren had been found dead in the study of the manor.",
+ "gm_questions_answered_by_brief": [
+  "Where was Lin Weiren killed?",
+  "Where was Lin Weiren's father killed?",
+  "Where was Gu Minghe killed?",
+  "Where was the father Gu Minghe killed?",
+  "What is the relationship between Lin Xi and Lin Yang?",
+  "What is the relationship between Lin Weiren and Lin Yang?",
+  "What is the relationship between Gu Yu and Chen Jingwen?",
+  "What is the relationship between Gu Yu and Gu Minghe?",
+  "What is the relationship between Gu Minghe and Gu Yu?",
+  "What is the relationship between Gu Minghe and Gu Qing?",
+  "What is the relationship between Su Yang and Lin Xi?",
+  "What is the relationship between Su Yang and Lin Weiren?",
+  "What is the relationship between Shen Cheng and Lin Xi?",
+  "What is the relationship between Shen Cheng and Lin Yang?",
+  "What is the relationship between Chen Jingwen and Gu Yu?"
+ ],
+ "provenance": "Written by hand from the seven original character scripts (english/Unfinished Love (open to 7 people)/json); the two death places are included because everyone at the party knew them. Left out on purpose: causes of death, the state of the bodies, who found Lin Weiren, times of death, everyone's movements during the party, Lin Xi's memory loss, the hospital incident of 15 years ago, and every hidden identity or relationship."
+}

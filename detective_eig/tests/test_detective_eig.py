@@ -764,9 +764,113 @@ def test_forced_finish_after_early_contradiction_check_is_not_budget_exhaustion(
     assert fin["budget_exhausted"] is False and fin["after_turns"] == 1
 
 
-@pytest.mark.parametrize("opt", ["suspect_probe", "contradiction_check"])
-def test_e8_options_rejected_with_outsider_or_discussion(tmp_path, opt):
+def test_contradiction_check_rejected_with_outsider_or_discussion(tmp_path):
     with pytest.raises(ValueError, match="not supported"):
-        Runner(load_case("LM01", "fixed", outsider=True), RunConfig(**{opt: True}), make_backend([]), str(tmp_path / "a"))
+        Runner(load_case("LM01", "fixed", outsider=True), RunConfig(contradiction_check=True), make_backend([]),
+               str(tmp_path / "a"))
     with pytest.raises(ValueError, match="not supported"):
-        Runner(load_case("LM01", "fixed"), RunConfig(**{opt: True}, discussion_rounds=1), make_backend([]), str(tmp_path / "b"))
+        Runner(load_case("LM01", "fixed"), RunConfig(contradiction_check=True, discussion_rounds=1), make_backend([]),
+               str(tmp_path / "b"))
+
+
+def test_suspect_probe_in_outsider_mode_uses_briefing(tmp_path):
+    case = load_case("LM01", "fixed", outsider=True)
+    base = make_backend([_ask(), _finish()]).responder
+
+    def respond(role, system, user):
+        if role == "detective:probe":
+            return json.dumps({"by_victim": [{"victim": "Zhao Cishan", "probabilities": [
+                {"name": n, "percent": 25} for n in case.character_order]}]})
+        return base(role, system, user)
+    be = ScriptedBackend(respond)
+    s = Runner(case, RunConfig(run_wellplay=False, suspect_probe=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish"
+    probe_prompts = [c["user"] for c in be.calls if c["role"] == "detective:probe"]
+    assert len(probe_prompts) == 2 and probe_prompts[0].startswith("Case briefing:")
+    assert "including yourself" not in probe_prompts[0] and "case briefing" in probe_prompts[0]
+    recs = [json.loads(x) for x in (tmp_path / "probes.jsonl").read_text().splitlines()]
+    assert set(recs[0]["by_victim"]["Zhao Cishan"]) == set(case.character_order)
+
+
+# ------------------------------------------------- EIG selection / Bayes update (2026-11-30)
+def _preds(informative):
+    ats = _ask()["answer_types"]
+    pa = ({"H1": {"A1": 0.8, "A2": 0.1, "A3": 0.1}, "H2": {"A1": 0.1, "A2": 0.8, "A3": 0.1}} if informative
+          else {"H1": {"A1": 0.4, "A2": 0.4, "A3": 0.2}, "H2": {"A1": 0.4, "A2": 0.4, "A3": 0.2}})
+    return {"answer_types": ats, "predictions": [{"hypothesis_id": h, "answer_probabilities": p} for h, p in pa.items()]}
+
+
+def _scripted(turn_outputs, match_status="exact", predict=None):
+    base = make_backend(turn_outputs).responder
+    preds = list(predict or [])
+
+    def respond(role, system, user):
+        if role == "detective:predict":
+            return json.dumps(preds.pop(0))
+        if role == "judge:match" and match_status != "exact":
+            return json.dumps({"answer_claim_indices": [0], "status": match_status, "answer_ids": ["A1"],
+                               "contradiction_with_prediction": False, "reason": "x"})
+        return base(role, system, user)
+    return ScriptedBackend(respond)
+
+
+def test_eig_select_asks_the_candidate_with_highest_eig(tmp_path):
+    a = _ask()
+    propose = {"action": "ASK", "hypotheses": a["hypotheses"],
+               "candidates": [{"target": "Chief Wang", "question": "Where were you?"},
+                              {"target": "Officer Li", "question": a["question"]}]}
+    be = _scripted([propose, _finish()], predict=[_preds(False), _preds(True)])
+    s = Runner(load_case("LM01", "strategic"), RunConfig(eig_select_k=2), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish"
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    sel = rec["eig_selection"]
+    assert sel["chosen"] == 1 and rec["ask"]["target"] == "Officer Li"
+    assert sel["candidates"][0]["eig_bits"] == pytest.approx(0.0, abs=1e-12)
+    assert sel["candidates"][1]["eig_bits"] > 0.1
+    assert rec["eig"]["eig_bits"] == pytest.approx(sel["candidates"][1]["eig_bits"])
+    assert sum(c["role"] == "detective:predict" for c in be.calls) == 2
+
+
+def test_eig_select_rejects_wrong_number_of_candidates(tmp_path):
+    a = _ask()
+    bad = {"action": "ASK", "hypotheses": a["hypotheses"], "candidates": [{"target": "Officer Li", "question": "q"}]}
+    be = _scripted([bad, bad])
+    s = Runner(load_case("LM01", "strategic"), RunConfig(eig_select_k=2), be, str(tmp_path)).run()
+    assert s["end_reason"] == "detective_output_failure" and "exactly 2" in s["end_detail"]
+
+
+def test_bayes_update_carries_posterior_without_update_call(tmp_path):
+    ask2 = {k: v for k, v in _ask().items() if k != "hypotheses"}  # fixed mode: hypotheses not restated
+    be = _scripted([_ask(), ask2, _finish()])
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish" and s["questions_used"] == 2
+    r1, r2 = [json.loads(x) for x in (tmp_path / "turns.jsonl").read_text().splitlines()]
+    assert r1["detective_update"]["mode"] == "bayes"
+    post = {h["id"]: h["probability"] for h in r1["detective_update"]["hypotheses"]}
+    assert post == pytest.approx(r1["bayes_reference"]["posterior"])
+    assert {h["id"]: h["probability"] for h in r2["ask"]["hypotheses"]} == pytest.approx(post)
+    assert not any(c["role"] == "detective:update" for c in be.calls)
+    second_turn_prompt = [c["user"] for c in be.calls if c["role"] == "detective:turn"][1]
+    assert "computed by Bayes' rule" in second_turn_prompt and '"hypotheses": [' not in second_turn_prompt
+
+
+def test_bayes_update_falls_back_to_free_update_when_not_exact(tmp_path):
+    be = _scripted([_ask(), _finish()], match_status="partial")
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert s["end_reason"] == "finish" and rec["detective_update"]["mode"].startswith("free:")
+    assert any(c["role"] == "detective:update" for c in be.calls)
+
+
+def test_eig_select_with_bayes_update(tmp_path):
+    a = _ask()
+    p1 = {"action": "ASK", "hypotheses": a["hypotheses"],
+          "candidates": [{"target": "Officer Li", "question": a["question"]}, {"target": "Chief Wang", "question": "x?"}]}
+    p2 = {"action": "ASK", "candidates": [{"target": "Officer Li", "question": "again?"}, {"target": "Chief Wang", "question": "y?"}]}
+    be = _scripted([p1, p2, _finish()], predict=[_preds(True), _preds(False), _preds(False), _preds(True)])
+    s = Runner(load_case("LM01", "strategic"), RunConfig(eig_select_k=2, bayes_update=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish" and s["questions_used"] == 2
+    r2 = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[1])
+    assert r2["eig_selection"]["chosen"] == 1 and r2["ask"]["target"] == "Chief Wang"
+    predict_prompts = [c["user"] for c in be.calls if c["role"] == "detective:predict"]
+    assert '"probability": 0.' in predict_prompts[2] and "0.6" not in predict_prompts[2].split("Your hypotheses:")[1][:400]

@@ -1,0 +1,39 @@
+{
+ "script": "Desperate Sunshine (4 people closed)",
+ "variants": [
+  "LM10",
+  "LM11"
+ ],
+ "victims": [
+  "Boss Yang"
+ ],
+ "setting": "The Sunshine, a luxury cruise ship that also sails to Southeast Asia. On June 19, 2222 it left port on a passenger cruise with many wealthy passengers aboard. The year 2222 is the story's own setting.",
+ "victim_profile": "Boss Yang, owner of a well-known bar in City A. He often sails on the Sunshine and was a passenger on the June 19 cruise, travelling with bodyguards and staying in his own cabin.",
+ "characters": [
+  {
+   "name": "First Mate Zhang",
+   "public_role": "The first mate of the Sunshine, a graduate of the Maritime Academy who has sailed on her for many years."
+  },
+  {
+   "name": "Secretary Wen",
+   "public_role": "Boss Yang's secretary and capable assistant, a young woman."
+  },
+  {
+   "name": "Ship Doctor Ling",
+   "public_role": "The ship's doctor, an orphan. She was married to Worker Wang, Shipyard Worker Wang's son, and lives with her father-in-law."
+  },
+  {
+   "name": "Shipyard Worker Wang",
+   "public_role": "A crewman who has worked on the Sunshine for over ten years, one of the longest-serving people aboard. His son Worker Wang, also a crewman, died on May 28, 2222."
+  }
+ ],
+ "discovery": "During the cruise that began on June 19, 2222, Boss Yang was found dead in his cabin.",
+ "gm_questions_answered_by_brief": [
+  "Where was Boss Yang killed?",
+  "What is the relationship between Shipyard Worker Wang and Ship Doctor Ling?",
+  "What is the relationship between Shipyard Worker Wang and First Mate Zhang?",
+  "What is the relationship between Worker Wang and Ship Doctor Ling?",
+  "What is the relationship between Worker Wang and Shipyard Worker Wang?"
+ ],
+ "provenance": "Written by hand from the four original character scripts (english/Desperate Sunshine (4 people closed)/json), checked against the LM10/LM11 variants. Left out on purpose: cause of death, the state of the body, the time of death, who found it, the ventilation ducts, anyone's movements, the drug trade, Naive Hen, the cause of Worker Wang's death, and every private relationship with the victim."
+}

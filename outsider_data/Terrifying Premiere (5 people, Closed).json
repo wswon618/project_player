@@ -1,0 +1,39 @@
+{
+ "script": "Terrifying Premiere (5 people, Closed)",
+ "variants": [
+  "LM20",
+  "LM21"
+ ],
+ "victims": [
+  "Zhen Actor"
+ ],
+ "setting": "The premiere of the film \"Calling for You!\" at 666 International Cinema on April 19, 2018. The day included backstage makeup, media interviews in the afternoon, a stage appearance by the cast and crew at 16:30, and the screening from 17:00.",
+ "victim_profile": "Zhen Actress, a popular young actress known for her pure, sweet image. She runs her own studio and plays the female lead in \"Calling for You!\".",
+ "characters": [
+  {
+   "name": "Bai Agent",
+   "public_role": "Zhen Actress's agent, who works for her studio."
+  },
+  {
+   "name": "Cheng Director",
+   "public_role": "A renowned, award-winning director and screenwriter; he wrote and directed \"Calling for You!\"."
+  },
+  {
+   "name": "Tian Reporter",
+   "public_role": "A reporter for Mango Daily, team leader of its entertainment gossip column, covering the premiere."
+  },
+  {
+   "name": "Wei Top Student",
+   "public_role": "A 19-year-old fan, president of Yan Singer's fan club, attending the premiere."
+  },
+  {
+   "name": "Yan Singer",
+   "public_role": "A famous pop singer who plays the male lead in \"Calling for You!\", his first film."
+  }
+ ],
+ "discovery": "On the evening of April 19, 2018, near the end of the screening, Zhen Actress was found dead in her backstage dressing room at the cinema. The police were called and sealed the scene.",
+ "gm_questions_answered_by_brief": [
+  "Where was Zhen Actress killed?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Terrifying Premiere (5 people, Closed)/json). The dressing room where the body was found is public; the time of death is a key clue, so only the time of discovery is given. Left out on purpose: cause of death, the state of the body, who found her, her condition on stage and when she went backstage, everyone's movements, and all private relationships (romances, the audition, the hate letters, family ties)."
+}

@@ -1,0 +1,36 @@
+{
+ "script": "Endless Journey (4 people, Closed)",
+ "variants": [
+  "LM12",
+  "LM13"
+ ],
+ "victims": [
+  "Liu Guide"
+ ],
+ "setting": "A Chinese tour group on an outbound trip to the UK. On the evening of October 12 the group checked into a hotel in the UK, each member in a separate room.",
+ "victim_profile": "Liu, the tour guide leading the group, who works for a travel company handling UK outbound tours.",
+ "characters": [
+  {
+   "name": "Bai Duyun",
+   "public_role": "A 22-year-old medical student, known online as the \"school uniform prince\"; travelling with his girlfriend Su Ning."
+  },
+  {
+   "name": "Lin Keke",
+   "public_role": "A 30-year-old woman with a PhD, a university lecturer, travelling with the group."
+  },
+  {
+   "name": "Su Ning",
+   "public_role": "A 21-year-old university piano student from a business family, travelling with her boyfriend Bai Duyun; she played piano in the hotel lobby on the evening of arrival."
+  },
+  {
+   "name": "Zhou Ming",
+   "public_role": "A 45-year-old businessman travelling with the group."
+  }
+ ],
+ "discovery": "On the morning of October 13, Liu was found dead in her hotel room.",
+ "gm_questions_answered_by_brief": [
+  "Where was Tour Guide Liu killed?",
+  "What is the relationship between Bai Duyun and Su Ning?"
+ ],
+ "provenance": "Written by hand from the four original character scripts (english/Endless Journey (4 people, Closed)/json), checked against the LM12/LM13 variants. Left out on purpose: cause of death, the state of the body, who found it and when, the hotel door lock, anyone's movements that night, the car accident, and every private relationship with the victim (including Zhou Ming's marriage to her)."
+}

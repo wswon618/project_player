@@ -18,4 +18,5 @@ There is one file per source script, named after `variants.jsonl` `script`.
 
 The evaluation uses `final_result/GM.csv`, the GM question set: the variant's file, or the `english/` file for the `original` condition.
 
-Briefings are written for LM01/LM02 only (Sin).
+Briefings exist for all 22 scripts (LM01–LM50). Sin was written by hand; the other 21 were drafted from the original scripts with the same rules and checked on load (victims, character list, GM question text) and for cause-of-death leaks.
+Some briefings mark relationship questions in `gm_questions_answered_by_brief` when a public role states the answer.

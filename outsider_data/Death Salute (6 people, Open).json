@@ -1,0 +1,48 @@
+{
+ "script": "Death Salute (6 people, Open)",
+ "variants": [
+  "LM28",
+  "LM29",
+  "LM30"
+ ],
+ "victims": [
+  "Johnny"
+ ],
+ "setting": "A small prison. In one cell block, cell 1601 holds John and Ken, cell 1602 held Johnny alone, and cell 1603 holds Andrew and Clark. Prisoners take turns with cleaning duties, a civilian janitor cleans the cells, and one guard is on duty in the building at night.",
+ "victim_profile": "Johnny, a gang boss imprisoned since December of last year after a failed murder case. He lived alone in cell 1602 and was due to be released in a few days.",
+ "characters": [
+  {
+   "name": "Andrew",
+   "public_role": "A prisoner in cell 1603, jailed for fraud; known for his devotion to his own religion, which others call a cult."
+  },
+  {
+   "name": "Clark",
+   "public_role": "A prisoner in cell 1603, jailed about two months ago for assault; very strong and rarely speaks."
+  },
+  {
+   "name": "George",
+   "public_role": "The prison's civilian janitor, who cleans the prisoners' cells; he has a bad leg."
+  },
+  {
+   "name": "John",
+   "public_role": "A prisoner in cell 1601, Johnny's subordinate in the gang, arrested and jailed together with him."
+  },
+  {
+   "name": "Ken",
+   "public_role": "A prisoner in cell 1601, also a member of Johnny's gang, jailed three months after Johnny for a fight; diagnosed by the prison doctor with a mental illness."
+  },
+  {
+   "name": "Steven",
+   "public_role": "The prison guard on duty in the cell block, a guard for ten years."
+  }
+ ],
+ "discovery": "Early one morning, Johnny was found dead in his cell, 1602.",
+ "gm_questions_answered_by_brief": [
+  "Where was Johnny killed?",
+  "What is the relationship between Johnny and John?",
+  "What is the relationship between Ken and John?",
+  "What is the relationship between Ken and Steven?",
+  "What is the relationship between John and Steven?"
+ ],
+ "provenance": "Written by hand from the six original character scripts (english/Death Salute (6 people, Open)/json). The cell where he was found and the prison roles are public; the time of death is not given. Left out on purpose: how the body was found and who found it, the hanging and the suicide note, the cell locks, the cleaning shift, everyone's movements, and all secrets and enmities with the victim."
+}

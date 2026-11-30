@@ -1,0 +1,44 @@
+{
+ "script": "Bell Tower in the Rain (6 people, Closed)",
+ "variants": [
+  "LM26",
+  "LM27"
+ ],
+ "victims": [
+  "Yao Qianshu"
+ ],
+ "setting": "A small, rather lawless town. There is a clock tower in South Town, a tavern on the other side of town, and the town's few businesses all know each other.",
+ "victim_profile": "Yao Qianshu, the owner of the town's pawn shop, known for spending freely and drinking at the tavern.",
+ "characters": [
+  {
+   "name": "Boss Zhang",
+   "public_role": "The owner of the town's gas station and a drinking companion of Yao Qianshu. He lives next door to Li Changqing."
+  },
+  {
+   "name": "Li Changqing",
+   "public_role": "A wealthy newcomer with half his face badly burned, who bought a villa in town about two years ago."
+  },
+  {
+   "name": "Li Meimei",
+   "public_role": "A woman who lives in Li Changqing's villa and is seldom seen in town."
+  },
+  {
+   "name": "Nanny Jia",
+   "public_role": "Zhen Shang's wife, who works days as the nanny in Li Changqing's household; a good friend of Sister Wang and known as the town gossip."
+  },
+  {
+   "name": "Sister Wang",
+   "public_role": "Yao Qianshu's wife."
+  },
+  {
+   "name": "Zhen Shang",
+   "public_role": "The town's jewelry merchant, Nanny Jia's husband."
+  }
+ ],
+ "discovery": "On the morning of September 1st, Yao Qianshu was found dead in town.",
+ "gm_questions_answered_by_brief": [
+  "What is the relationship between Li Meimei and Jia Baomu?",
+  "What is the relationship between Yao Qianshu and Wang Jie?"
+ ],
+ "provenance": "Written by hand from the six original character scripts (english/Bell Tower in the Rain (6 people, Closed)/json). The body was moved after death, so both the place and the time of death are key clues; only the date of discovery is given, not the place where the body was found or who found it. Left out on purpose: cause of death, the state of the body, the gem deal, everyone's movements on August 30, affairs, Li Meimei's past and all other secrets."
+}

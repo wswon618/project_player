@@ -1,0 +1,46 @@
+{
+ "script": "Castle Mystery (6 people, Closed)",
+ "variants": [
+  "LM24",
+  "LM25"
+ ],
+ "victims": [
+  "Zhen Youqian"
+ ],
+ "setting": "A huge castle with over a hundred rooms; walking from one wing to another can take more than ten minutes. Besides the family and the butler, the castle has had long-term guests for about a year.",
+ "victim_profile": "Zhen Youcai, the wealthy, elderly lord of the castle and a keen fan of mystery stories. His wife died long ago and he never remarried. Over the past year his physical and mental health had been declining and he was often unwell.",
+ "characters": [
+  {
+   "name": "Ding Assistant",
+   "public_role": "Wang Writer's assistant, who organizes his manuscripts and collects material; he moved into the castle soon after Wang Writer."
+  },
+  {
+   "name": "Li Butler",
+   "public_role": "The castle's butler, a loyal servant who has served Zhen Youcai for decades."
+  },
+  {
+   "name": "Wang Guoqing",
+   "public_role": "Wang Writer's only son, who moved into the castle with his father about a year ago."
+  },
+  {
+   "name": "Wang Writer",
+   "public_role": "A famous mystery novelist (author of \"Dark and Windy Night\") and a longtime friend of Zhen Youcai, living in the castle as his guest for about a year."
+  },
+  {
+   "name": "Zhang Xiaomei",
+   "public_role": "A young woman raised in the castle by Li Butler, who brought her there as a small orphan."
+  },
+  {
+   "name": "Zhen Gongzi",
+   "public_role": "Zhen Youcai's only son, who grew up in the castle."
+  }
+ ],
+ "discovery": "After the night of December 5th, Zhen Youcai was found dead in his own room in the castle.",
+ "gm_questions_answered_by_brief": [
+  "Where was Zhen Youcai killed?",
+  "What is the relationship between Zhen Youcai and Zhen Gongzi?",
+  "What is the relationship between Zhen Youcai and Wang Writer?",
+  "What is the relationship between Zhen Gongzi and Wang Writer?"
+ ],
+ "provenance": "Written by hand from the six original character scripts (english/Castle Mystery (6 people, Closed)/json). The time of death is a key clue, so discovery is kept vague; the public household roles answer some GM relationship questions. Left out on purpose: cause of death, the state of the body, who found him and when, everyone's movements that night, the will, Zhang Xiaomei's parentage, the romance between guests, and all other secrets."
+}

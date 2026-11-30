@@ -52,6 +52,12 @@ class RunConfig:
     suspect_probe: bool = False         # opt-in (2026-11-29, E8): after every turn (and before the first) ask the
                                         # detective, in a separate measurement-only call, for P(killer) per player;
                                         # logged to probes.jsonl, never fed back (truth-based IG in aggregate.py)
+    eig_select_k: int = 0               # opt-in (2026-11-30): the ASK proposes this many candidate questions, a separate
+                                        # call predicts answers for each, and the candidate with the highest EIG is asked.
+                                        # 0 = off (the detective's single question is asked; EIG is only recorded)
+    bayes_update: bool = False          # opt-in (2026-11-30): once hypotheses exist they are carried by code; after an
+                                        # exactly matched answer their probabilities become the Bayes posterior (no
+                                        # detective call); otherwise the detective revises them freely as before
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -72,9 +78,9 @@ class Runner:
         self.det = case.outsider or case.characters[case.detective]
         if case.outsider is not None and cfg.script_casefile:
             raise ValueError("script_casefile needs a character script; not available in outsider mode")
-        if (cfg.suspect_probe or cfg.contradiction_check) and (case.outsider is not None or cfg.discussion_rounds):
-            # their prompts show only the character script and the detective's dialogue (no briefing/discussion)
-            raise ValueError("suspect_probe / contradiction_check are not supported with outsider or discussion mode yet")
+        if cfg.contradiction_check and (case.outsider is not None or cfg.discussion_rounds):
+            # its prompt shows only the character script and the detective's dialogue (no briefing/discussion)
+            raise ValueError("contradiction_check is not supported with outsider or discussion mode yet")
         self.npc_names = case.npcs
         self.all_names = case.character_order
         self.calls = {"detective": 0, "detective_rewrite": 0, "npc": 0, "judge": 0, "judge_extract_rewrite": 0}
@@ -142,7 +148,8 @@ class Runner:
         try:
             r = single(self.llm, role="detective:probe", system=self._det_system(),
                        user=P.suspect_probe_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
-                                                   turns=self.turns, victims=self.det.victims, names=self.all_names),
+                                                   turns=self.turns, victims=self.det.victims, names=self.all_names,
+                                                   outsider=self.case.outsider is not None, discussion=self.discussion),
                        temperature=self.cfg.detective_temperature, max_tokens=self.cfg.max_tokens,
                        json_schema=P.PROBE_SCHEMA)
             out = parse_json(r.text)
@@ -341,6 +348,65 @@ class Runner:
                 "contradiction_with_prediction": judge.get("contradiction_with_prediction"),
                 "reason": judge.get("reason"), "judge": judge, "code_check": code_check}
 
+    # ------------------------------------------------------- EIG selection
+    def _validate_candidates(self, out: dict, k: int) -> list[str]:
+        errs: list[str] = []
+        cands = out.get("candidates")
+        if not isinstance(cands, list) or not cands:
+            return ["candidates: must be a non-empty list"]
+        if len(cands) != k:
+            errs.append(f"candidates: must contain exactly {k} questions, got {len(cands)}")
+        seen = set()
+        for i, c in enumerate(cands):
+            if not isinstance(c, dict):
+                errs.append(f"candidates[{i}]: must be an object")
+                continue
+            if c.get("target") not in self.npc_names:
+                errs.append(f"candidates[{i}].target: must be exactly one of {self.npc_names}, got {c.get('target')!r}")
+            q = c.get("question")
+            if not isinstance(q, str) or not q.strip():
+                errs.append(f"candidates[{i}].question: must be a non-empty string")
+                continue
+            key = (c.get("target"), " ".join(q.lower().split()))
+            if key in seen:
+                errs.append(f"candidates[{i}]: duplicate of an earlier candidate")
+            seen.add(key)
+        return errs
+
+    def _select_by_eig(self, out: dict) -> tuple[dict, dict, dict]:
+        """Predict answers for every candidate question (one detective call each) and pick the highest EIG.
+        A candidate whose predictions fail validation after the rewrite is skipped; if all fail, the run ends."""
+        hyps = out["hypotheses"]
+        scored = []
+        for i, c in enumerate(out["candidates"]):
+            parsed: dict = {}
+
+            def check(o, c=c, parsed=parsed):
+                full = {"action": "ASK", "hypotheses": hyps, "target": c["target"], "question": c["question"],
+                        "answer_types": o.get("answer_types"), "predictions": o.get("predictions")}
+                errs, comp = validate_ask(full, self.npc_names)
+                parsed["full"], parsed["comp"] = full, comp
+                return errs
+
+            prompt = P.predict_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
+                                      turns=self.turns, hypotheses=hyps, target=c["target"], question=c["question"],
+                                      outsider=self.case.outsider is not None, discussion=self.discussion)
+            try:
+                _, attempts = self._detective_call("detective:predict", prompt, P.PREDICT_SCHEMA, check)
+            except RunEnd as e:
+                scored.append({"i": i, **c, "ok": False, "error": e.detail, "eig_bits": None})
+                continue
+            eig = compute_eig(parsed["comp"]["belief"], parsed["comp"]["likelihood"])["eig_bits"]
+            scored.append({"i": i, **c, "ok": True, "eig_bits": eig, "attempts": len(attempts),
+                           "_full": parsed["full"], "_comp": parsed["comp"]})
+        ok = [r for r in scored if r["ok"]]
+        if not ok:
+            raise RunEnd("detective_output_failure", "no candidate question got valid predictions")
+        best = max(ok, key=lambda r: r["eig_bits"])  # ties: the earliest proposed candidate
+        selection = {"chosen": best["i"],
+                     "candidates": [{k: v for k, v in r.items() if not k.startswith("_")} for r in scored]}
+        return best["_full"], best["_comp"], selection
+
     # ------------------------------------------------------------------ loop
     def run(self) -> dict:
         t0 = time.time()
@@ -376,12 +442,14 @@ class Runner:
                         else ["deaths and people must be lists"])
                     self._write("contradiction.json", {"output": contradiction, "attempts": cc_attempts,
                                                        "after_turns": len(self.turns)})
+                fixed = self.cfg.bayes_update and hyps_for_prompt is not None
+                propose_k = 0 if must_finish else self.cfg.eig_select_k
                 prompt = P.detective_turn_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
                                                  turns=self.turns, current_hypotheses=hyps_for_prompt,
                                                  budget_left=budget - asked, budget_total=budget, must_finish=must_finish,
                                                  casefile=casefile, outsider=self.case.outsider is not None,
                                                  discussion=self.discussion, third_party_hint=self.cfg.third_party_hint,
-                                                 contradiction=contradiction)
+                                                 contradiction=contradiction, fixed_hypotheses=fixed, propose_k=propose_k)
                 parsed: dict = {}
 
                 def check(out, must_finish=must_finish):
@@ -393,13 +461,25 @@ class Runner:
                                                self_name=self.det.name if self.cfg.forbid_self_accusation else None,
                                                n_discussion=len(self.discussion))
                     if act == "ASK":
+                        if fixed:  # hypotheses are carried by code; anything the model restates is ignored
+                            out["hypotheses"] = [dict(h) for h in hyps_for_prompt]
+                        if propose_k:
+                            errs = self._validate_candidates(out, propose_k)
+                            if not fixed:
+                                validate_hypotheses(out.get("hypotheses"), errs)
+                            return errs
                         errs, comp = validate_ask(out, self.npc_names)
                         parsed["comp"] = comp
                         return errs
                     return ["action: must be 'ASK' or 'FINISH'"]
 
-                out, attempts = self._detective_call(
-                    "detective:turn", prompt, P.FINISH_SCHEMA if must_finish else P.ACTION_SCHEMA, check)
+                if must_finish:
+                    schema = P.FINISH_SCHEMA
+                elif propose_k:
+                    schema = P.PROPOSE_FIXED_ACTION_SCHEMA if fixed else P.PROPOSE_ACTION_SCHEMA
+                else:
+                    schema = P.ASK_FIXED_ACTION_SCHEMA if fixed else P.ACTION_SCHEMA
+                out, attempts = self._detective_call("detective:turn", prompt, schema, check)
                 turn_no = len(self.turns) + 1
                 if out["action"] == "FINISH" and self.cfg.contradiction_check and contradiction is None:
                     force_finish = True  # early FINISH: run the check first, then ask for FINISH again
@@ -411,6 +491,9 @@ class Runner:
                     end_reason = "budget_exhausted_finish" if asked >= budget else "finish"
                     break
 
+                selection = None
+                if propose_k:
+                    out, parsed["comp"], selection = self._select_by_eig(out)
                 comp = parsed["comp"]
                 eig = compute_eig(comp["belief"], comp["likelihood"])
                 translation = self._judge("judge:translate", P.question_translation_prompt(
@@ -434,9 +517,16 @@ class Runner:
                     validate_hypotheses(o.get("hypotheses"), errs)
                     return errs
 
-                upd, upd_attempts = self._detective_call(
-                    "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"]),
-                    P.UPDATE_SCHEMA, check_update)
+                if self.cfg.bayes_update and ref.get("status") == "ok":
+                    post = ref["posterior"]
+                    upd = {"hypotheses": [{"id": h["id"], "explanation": h["explanation"], "probability": post[h["id"]]}
+                                          for h in out["hypotheses"] if post.get(h["id"], 0.0) > 1e-9]}
+                    upd_attempts, update_mode = [], "bayes"
+                else:
+                    upd, upd_attempts = self._detective_call(
+                        "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"]),
+                        P.UPDATE_SCHEMA, check_update)
+                    update_mode = "free" if not self.cfg.bayes_update else f"free:{ref.get('status')}"
                 hyps_for_prompt = upd["hypotheses"]
                 b = validate_hypotheses(upd["hypotheses"], [])
                 observed_h = entropy(normalize({k: float(v) for k, v in b.items()}))
@@ -452,7 +542,8 @@ class Runner:
                     "match": match,
                     "bayes_reference": ref,
                     "detective_update": {"hypotheses": upd["hypotheses"], "attempts": upd_attempts,
-                                         "entropy_bits": observed_h},
+                                         "entropy_bits": observed_h, "mode": update_mode},
+                    "eig_selection": selection,
                     "budget": {"used": asked, "total": budget},
                 }
                 self._append_turn(rec)

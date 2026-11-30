@@ -54,6 +54,10 @@ def main() -> None:
                     help="E8: ASK prompt advises verifying claims through a third player")
     ap.add_argument("--contradiction_check", action="store_true",
                     help="E8: separate contradiction-check call before FINISH (means/opportunity vs. lying/witnessing)")
+    ap.add_argument("--eig_select_k", type=int, default=0,
+                    help="propose this many candidate questions per turn and ask the one with the highest EIG (0 = off)")
+    ap.add_argument("--bayes_update", action="store_true",
+                    help="carry hypotheses in code; after an exactly matched answer use the Bayes posterior")
     ap.add_argument("--suspect_probe", action="store_true",
                     help="E8: measurement-only P(killer) per player after every turn (probes.jsonl)")
     ap.add_argument("--allow_non_dev", action="store_true",
@@ -72,7 +76,7 @@ def main() -> None:
                     forbid_self_accusation=a.forbid_self_accusation, script_casefile=a.script_casefile, casefile_quotes=a.casefile_quotes,
                     discussion_rounds=a.discussion_rounds, max_tokens=a.max_tokens,
                     third_party_hint=a.third_party_hint, contradiction_check=a.contradiction_check,
-                    suspect_probe=a.suspect_probe,
+                    suspect_probe=a.suspect_probe, eig_select_k=a.eig_select_k, bayes_update=a.bayes_update,
                     wellplay_samples=a.wellplay_samples)
     if a.api == "hf":
         cfg.model = a.hf_model

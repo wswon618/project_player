@@ -1,0 +1,47 @@
+{
+ "script": "Ghost Revenge (7 people)",
+ "variants": [
+  "LM46",
+  "LM47"
+ ],
+ "victims": [
+  "Xia Bolong",
+  "Xia Sanhu",
+  "Wu Baian"
+ ],
+ "setting": "Shanghai, August 3, 1914 (third year of the Republic of China). The Xia Family Boxing Gym in Zhabei, a once-famous martial arts school that has declined in recent years. That evening the seven characters were brought to Zhabei Police Station for questioning.",
+ "victim_profile": "Xia Sanhu, the third Xia brother and current head of the Xia Family Boxing Gym. Xia Bolong, the eldest brother, the famous boxer known as 'Moyun Divine Fist', former head of the gym and Xia Shue's father, who died in 1900. Wu Baian, a long-time pharmacist at Shanghai Yue's Medicinal Materials Company, a lonely widower, who was found dead at the end of July; the police were investigating his death.",
+ "characters": [
+  {
+   "name": "Yue Dongwen",
+   "public_role": "The boss of Shanghai Yue's Medicinal Materials Company, a powerful local businessman; Wu Baian's employer."
+  },
+  {
+   "name": "Anqi",
+   "public_role": "Real name Lan Qin, a young woman from Pudong who works as an intern at a Western cake shop in the concession and belongs to a progressive women's society."
+  },
+  {
+   "name": "Aming",
+   "public_role": "Luo Ming, a disciple of the Xia Family Boxing Gym who also works at the Pudong docks."
+  },
+  {
+   "name": "Yu Zu Chengmu",
+   "public_role": "A Japanese man who says he represents Tianji Co., Ltd., a large Japanese company, and who had business with Xia Sanhu."
+  },
+  {
+   "name": "Duan Yuetong",
+   "public_role": "A young Pudong police officer who came to Zhabei to investigate the Wu Baian case; Anqi's childhood friend."
+  },
+  {
+   "name": "Xia Shue",
+   "public_role": "Xia Bolong's only daughter, a coach at the gym and a trainee nurse."
+  },
+  {
+   "name": "Xia Zhongpeng",
+   "public_role": "The second Xia brother, a martial artist who uses a wheelchair since an injury in a challenge match; he taught Xia Shue."
+  }
+ ],
+ "discovery": "On the evening of August 3, Xia Sanhu was found dead at the Xia Family Boxing Gym, and the police took everyone present to the station.",
+ "gm_questions_answered_by_brief": [],
+ "provenance": "Written by hand from the seven original character scripts (english/Ghost Revenge (7 people)/json). Left out on purpose: causes of death, the state of the bodies, who found Xia Sanhu and in which room, exact times, where Wu Baian died, the poison behind Xia Bolong's death, everyone's movements, and all hidden identities and family ties."
+}

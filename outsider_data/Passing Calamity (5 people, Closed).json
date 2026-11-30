@@ -1,0 +1,40 @@
+{
+ "script": "Passing Calamity (5 people, Closed)",
+ "variants": [
+  "LM18",
+  "LM19"
+ ],
+ "victims": [
+  "Yan Kong"
+ ],
+ "setting": "Fengbo Temple, a prosperous Buddhist temple in the suburbs outside the city. The temple has its monks and also Quchenju, a residence inside the temple grounds where lay disciples live while they practice. The monks hold morning prayers in the prayer hall every day at 5 AM.",
+ "victim_profile": "Shi Yankong (Abbot Yankong), the abbot of Fengbo Temple. He took over the temple after the old abbot died and has expanded its income and activities. He is known to keep stray cats and dogs at the temple.",
+ "characters": [
+  {
+   "name": "Li Xinyue",
+   "public_role": "A lay Buddhist woman who lives at Quchenju and often attends the monks' teachings."
+  },
+  {
+   "name": "Shi Hengming",
+   "public_role": "A young monk of the Heng generation at Fengbo Temple, Abbot Yankong's disciple, well regarded for his talent in Buddhist teachings."
+  },
+  {
+   "name": "Shi Yanren",
+   "public_role": "A senior monk of Fengbo Temple. He entered the temple at the same time as Yankong and is highly respected for his devotion."
+  },
+  {
+   "name": "Zhang Qingzhu",
+   "public_role": "A lay woman who lives at Quchenju."
+  },
+  {
+   "name": "Zhao Zhengwei",
+   "public_role": "A well-known local investor who moved into Quchenju about a year ago and supports the temple's activities."
+  }
+ ],
+ "discovery": "On the morning of August 3rd, Abbot Yankong died suddenly in the prayer hall during the 5 AM morning prayers, in front of the monks and lay disciples who were there.",
+ "gm_questions_answered_by_brief": [
+  "Where was Yankong killed?",
+  "When was Yankong killed?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Passing Calamity (5 people, Closed)/json). The death happened in public at morning prayers, so its place and time are given; left out on purpose: how he collapsed, the cause of death, the temple's money dealings, the July 26 dinner, everyone's movements that morning, and all private relationships with the victim."
+}

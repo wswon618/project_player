@@ -1,0 +1,37 @@
+{
+ "script": "Heart-Purging Morgue (5 people, Closed)",
+ "variants": [
+  "LM16",
+  "LM17"
+ ],
+ "victims": [
+  "Zhen Director"
+ ],
+ "setting": "Health Hospital, a city hospital, in early 2018. Its second floor holds offices and has no patient wards.",
+ "victim_profile": "Director Zhen, a senior cardiac surgeon at Health Hospital who was promoted to director on January 30, 2018. He was on night duty at the hospital on February 3, 2018.",
+ "characters": [
+  {
+   "name": "Bai Patient",
+   "public_role": "A young man with congenital heart disease, a former patient of the hospital."
+  },
+  {
+   "name": "Ke Accountant",
+   "public_role": "An accountant at Health Hospital."
+  },
+  {
+   "name": "Pan Deputy Director",
+   "public_role": "The deputy director of Health Hospital, who also performs surgery."
+  },
+  {
+   "name": "Wang Nurse",
+   "public_role": "A nurse at Health Hospital who works in the operating room and on the front desk."
+  },
+  {
+   "name": "Wei Daughter",
+   "public_role": "Director Zhen's stepdaughter, a medical student."
+  }
+ ],
+ "discovery": "On the night of February 3, 2018, Director Zhen was found dead inside Health Hospital, and the police were called.",
+ "gm_questions_answered_by_brief": [],
+ "provenance": "Written by hand from the five original character scripts (english/Heart-Purging Morgue (5 people, Closed)/json), checked against the LM16/LM17 variants. The place in the hospital where the body was found is left vague because it is not where he died; also left out: cause of death, the state of the body, who found it, the time, the power cut, anyone's movements, Dr. Jia's death, and every private relationship with the victim."
+}

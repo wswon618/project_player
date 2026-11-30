@@ -1,0 +1,40 @@
+{
+ "script": "Peace Hotel (5 people, Closed)",
+ "variants": [
+  "LM31",
+  "LM32",
+  "LM33"
+ ],
+ "victims": [
+  "Hai Bei"
+ ],
+ "setting": "The Peace Hotel in Northeast China, October 1935, four years after the region fell to the Japanese. Businessmen and Japanese officials meet there; the hotel has a café downstairs and long-term guest rooms on its twelfth floor.",
+ "victim_profile": "Hai Bei, president of the Hai merchant association, which grew quickly after 1931 through cooperation with the Japanese and became the largest merchant association in the three northeastern provinces. He keeps a long-term room, 1203, at the Peace Hotel and stays there for a few days each month.",
+ "characters": [
+  {
+   "name": "Bai Xiaomei",
+   "public_role": "Hai Bei's second concubine, formerly a famous singer at the Peace Hotel; she accompanies him on his hotel stays."
+  },
+  {
+   "name": "He Xiaodi",
+   "public_role": "A waiter in the Peace Hotel's café, working there since May 1935."
+  },
+  {
+   "name": "Hu Gui",
+   "public_role": "Hai Bei's young secretary, who has accompanied him on his hotel stays since May 1935."
+  },
+  {
+   "name": "Jiang Zhong",
+   "public_role": "The young master of the Jiang Group, a long-established consortium in Northeast China."
+  },
+  {
+   "name": "Yang Canghai",
+   "public_role": "A wealthy antique dealer who keeps a long-term room on the twelfth floor of the Peace Hotel."
+  }
+ ],
+ "discovery": "On the night of October 4th, 1935, Hai Bei was found dead in his room, 1203, at the Peace Hotel.",
+ "gm_questions_answered_by_brief": [
+  "Where was Hai Bei killed?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Peace Hotel (5 people, Closed)/json). The room is public; the exact time of death is a key clue, so only 'the night of October 4th' is given. Left out on purpose: cause of death, the state of the body, who found him, everyone's movements that evening, the antique trade, the Jiang-Hai rivalry, Hu Gui's parentage, the affair and all other secrets."
+}

@@ -1,0 +1,66 @@
+{
+ "script": "Danshui Villa (7 people)",
+ "variants": [
+  "LM44",
+  "LM45"
+ ],
+ "victims": [
+  "Li Yu",
+  "Zhao Wanlei"
+ ],
+ "setting": "Danshui Villa, the Zhao family's mountain estate outside the county town of Zezhou Prefecture, Shanxi, in the third year of the Republic of China. Today the household and two visitors had lunch together in the living room; the master of the house, who had been ill, did not appear.",
+ "victim_profile": "Zhao Wanlei, the owner of Danshui Villa and a rich local businessman with shops in the county town. He had been ill and resting in recent days. Li Yu (Madam Zhao), Zhao Wanlei's wife, who married into the family from Taiyuan and died more than ten years ago; Zhao Wanlei never remarried.",
+ "characters": [
+  {
+   "name": "Feng Shuangji",
+   "public_role": "The Zhao family's steward, who has run the household since the children were small. His daughter Feng Zhu also lives at the villa."
+  },
+  {
+   "name": "Zhao Wei",
+   "public_role": "Zhao Wanlei's son, the young master. Because of a long-standing illness he lives in a separate courtyard at the back of the villa and rarely comes to the front."
+  },
+  {
+   "name": "Guo Wangshan",
+   "public_role": "A mineral merchant who says he came from Beijing to sign a business contract with Zhao Wanlei. He arrived today."
+  },
+  {
+   "name": "Zhao Luoyi",
+   "public_role": "Zhao Wanlei's daughter, who studies in Shanghai and came home unexpectedly yesterday."
+  },
+  {
+   "name": "Zhao Qiuer",
+   "public_role": "Zhao Luoyi's personal maid, who grew up with her."
+  },
+  {
+   "name": "Yin Shaoming",
+   "public_role": "A young man the steward introduced today as his cousin's nephew from Lu'an, who came to him after a flood at home."
+  },
+  {
+   "name": "Qi Yue",
+   "public_role": "Head of the villa's guards, an ex-soldier from Baoding hired by the steward a few years ago."
+  }
+ ],
+ "discovery": "In the afternoon, Zhao Wanlei was found dead in the villa.",
+ "gm_questions_answered_by_brief": [
+  "What is Yin Shaoming?",
+  "What is Yin Shaoming, a young person?",
+  "What is the relationship between the woman Zhao Luoyi and Zhao Wanlei?",
+  "What is the relationship between Miss Zhao Luoyi and Zhao Wanlei?",
+  "What is the relationship between Miss Zhao Luoyi and Grandpa Zhao Wanlei?",
+  "Who is Zhao Wei's biological father?",
+  "Who is Zhao Wei, your biological father?",
+  "Who is the biological father of the young master Zhao Wei?",
+  "What is the relationship between Zhao Wanlei and Qi Yue?",
+  "What is the relationship between Master Zhao Wanlei and Qi Yue?",
+  "What is the relationship between Mr. Zhao Wanlei and the Chief Guardian Qi Yue?",
+  "What is the relationship between father Zhao Wanlei and Qi Yue?",
+  "What is the relationship between Zhao Qiu and his master Zhao Wanlei?",
+  "What is the relationship between Zhao Qiu and his father Zhao Wanlei?",
+  "What is the relationship between Feng Shuangji and Zhao Wei?",
+  "What is the relationship between the butler Feng Shuangji and Zhao Wei?",
+  "What is the relationship between Zhao Qiu and Qi Yue?",
+  "What is the relationship between Qi Yue, the head nurse, and Feng Shuangji, the head nurse?",
+  "What is the relationship between Shuang Mian Hu Guo Wangshan and Grandpa Zhao Wanlei?"
+ ],
+ "provenance": "Written by hand from the seven original character scripts (english/Danshui Villa (7 people)/json). The place of Zhao Wanlei's death is kept vague because the room and how it was opened are key clues. Left out on purpose: how and where exactly Zhao Wanlei died, who found him, how and where Li Yu died (the 1900 bombing), everyone's afternoon movements, and every hidden identity, past or parentage."
+}

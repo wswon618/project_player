@@ -1,0 +1,39 @@
+{
+ "script": "Ten Years (5 people, Closed)",
+ "variants": [
+  "LM34",
+  "LM35"
+ ],
+ "victims": [
+  "Qian Qian"
+ ],
+ "setting": "City A, December 2016. Five people have been drugged, kidnapped and woken up tied to chairs in the basement of a private villa. They are being held because of the death of a young woman, Qian Qian, ten years earlier, a case that was never solved.",
+ "victim_profile": "Qian Qian, a young woman who lived in a flat in City A. She died in December 2006. The police investigation did not lead to anyone being convicted.",
+ "characters": [
+  {
+   "name": "Huang Long",
+   "public_role": "Leader of the Yellow Dragon Gang, the largest gang in City A."
+  },
+  {
+   "name": "Jin Wei",
+   "public_role": "A man who says he is unemployed and keeps to himself; the others know little about him."
+  },
+  {
+   "name": "Li Renqing",
+   "public_role": "A famous underground detective in City A, something of an urban legend. He always wears a coat."
+  },
+  {
+   "name": "Wang Zhi",
+   "public_role": "A best-selling writer in City A who never appears in public."
+  },
+  {
+   "name": "Zhao Tianhu",
+   "public_role": "A well-known police officer in City A with many solved cases."
+  }
+ ],
+ "discovery": "Qian Qian was found dead in her home in City A in December 2006.",
+ "gm_questions_answered_by_brief": [
+  "Where was Qian Qian killed?"
+ ],
+ "provenance": "Written by hand from the five original character scripts (english/Ten Years (5 people, Closed)/json); only the 2016 public identities and the fact of the old death are given. Left out on purpose: everyone's real past identity, the exact date and time of death, cause of death, the state of the body, who kidnapped the group, and every relationship with Qian Qian."
+}

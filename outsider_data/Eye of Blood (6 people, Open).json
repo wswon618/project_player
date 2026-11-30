@@ -1,0 +1,44 @@
+{
+ "script": "Eye of Blood (6 people, Open)",
+ "variants": [
+  "LM14",
+  "LM15"
+ ],
+ "victims": [
+  "Wang Secretary"
+ ],
+ "setting": "Kaiyan Mountain Reservoir, a small remote reservoir in the mountains. Golden Lion Group (CEO Lu Guoping) bought it six months ago and plans to demolish it and turn it into a resort. On June 30 a sudden rainstorm collapsed a dam upstream and forced an emergency flood discharge; the mountain road is blocked and the police cannot arrive until the day after the body was found. Only a few staff remained at the reservoir.",
+ "victim_profile": "Secretary Wang, the representative sent by Golden Lion Group to oversee the handover of the reservoir after the acquisition. He went missing on June 30.",
+ "characters": [
+  {
+   "name": "Chen Ning",
+   "public_role": "The reservoir's accountant, a quiet, low-key young woman."
+  },
+  {
+   "name": "Detective",
+   "public_role": "An experienced detective who was hiking nearby and got trapped at the reservoir by the storm."
+  },
+  {
+   "name": "Han Hongbin",
+   "public_role": "The reservoir's chief engineer, a middle-aged man with glasses."
+  },
+  {
+   "name": "Lin Feng",
+   "public_role": "A college student who has been interning at the reservoir for about three months."
+  },
+  {
+   "name": "Liu Gaoyang",
+   "public_role": "A burly man who works as a handyman at the reservoir."
+  },
+  {
+   "name": "Zheng Shuang",
+   "public_role": "The reservoir's former administrator, a woman in her early twenties who resigned four months ago."
+  }
+ ],
+ "discovery": "On July 1, after the floodwater receded, Secretary Wang's body was found washed ashore at the reservoir.",
+ "gm_questions_answered_by_brief": [
+  "Where was Secretary Wang killed?",
+  "When was Secretary Wang killed?"
+ ],
+ "provenance": "Written by hand from the six original character scripts (english/Eye of Blood (6 people, Open)/json), mostly from the story guide shared by all of them, and checked against the LM14/LM15 variants. Left out on purpose: cause of death, the state of the body, who found it, anyone's movements, Zheng Shuang's marriage, Lin Feng's real identity, the account and equipment problems, and every private relationship with the victim."
+}

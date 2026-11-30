@@ -157,6 +157,67 @@ Format rules:
 """ + CLAIM_RULES
 
 
+# Pieces of ASK_CONTRACT reused by the opt-in contract variants below (ASK_CONTRACT itself is unchanged).
+_HYP_LINE = ASK_CONTRACT[ASK_CONTRACT.index('  "hypotheses": ['):ASK_CONTRACT.index('  "target":')]
+_ANSWER_BLOCK = ASK_CONTRACT[ASK_CONTRACT.index('  "answer_types": ['):ASK_CONTRACT.index("}\nIf you choose to FINISH")]
+_FINISH_BLOCK = ASK_CONTRACT[ASK_CONTRACT.index("If you choose to FINISH"):ASK_CONTRACT.index("Format rules:")]
+_RULE_LINES = ASK_CONTRACT[ASK_CONTRACT.index("Format rules:\n") + len("Format rules:\n"):].split("\n- ")
+_RULE_HYP, _RULE_ANS, _RULE_PRED = _RULE_LINES[0][2:], _RULE_LINES[1], _RULE_LINES[2]
+_RULE_FINISH = "\n- ".join(_RULE_LINES[3:])  # claims, additional_liar, evidence_refs, by_victim (+ CLAIM_RULES)
+
+
+def ask_contract_variant(*, propose_k: int, restate_hypotheses: bool) -> str:
+    """Output contract for RunConfig.eig_select_k (propose_k > 0: candidate questions, no predictions) and/or
+    RunConfig.bayes_update (restate_hypotheses False: hypotheses are given and carried by code)."""
+    hyp = _HYP_LINE if restate_hypotheses else ""
+    if propose_k:
+        body = (hyp + f'  "candidates": [ {{"target": "<exactly one player name>", "question": "<one question to that player>"}}, '
+                f'... ]   (exactly {propose_k} different questions)\n')
+    else:
+        body = hyp + '  "target": "<exactly one player name>",\n  "question": "<one question to that player>",\n' + _ANSWER_BLOCK
+    rules = []
+    if restate_hypotheses:
+        rules.append(_RULE_HYP)
+    else:
+        rules.append("Do not output hypotheses; use the ids of the hypotheses given above.")
+    if not propose_k:
+        rules += [_RULE_ANS, _RULE_PRED]
+    return ("Output contract.\nIf you choose to ASK, output:\n{\n  \"action\": \"ASK\",\n" + body + "}\n" + _FINISH_BLOCK
+            + "Format rules:\n- " + "\n- ".join(rules + [_RULE_FINISH]))
+
+
+def predict_prompt(*, script: str, goal: str, turns: list[dict], hypotheses: list[dict], target: str, question: str,
+                   outsider: bool = False, discussion: list[dict] | None = None) -> str:
+    """RunConfig.eig_select_k: answer predictions for one candidate question under the given hypotheses."""
+    header = "Case briefing:" if outsider else "Your character script:"
+    notes = ""
+    if discussion:
+        notes = ("\nPublic discussion among the players before your questioning (you watched it; you did not take part). "
+                 "Statements are claims, not established facts.\n" + format_discussion(discussion) + "\n")
+    return f"""{header}
+{script}
+
+What you need to pay attention to: {goal}
+{notes}
+Dialogue so far:
+{format_dialogue(turns)}
+
+Your hypotheses:
+{json.dumps(hypotheses, ensure_ascii=False, indent=1)}
+
+Candidate question to {target}: {question}
+
+Predict how {target} would answer this question under each of your hypotheses.
+Output a single JSON object:
+{{
+{_ANSWER_BLOCK}}}
+Format rules:
+- {_RULE_ANS}
+- {_RULE_PRED}
+- Use exactly the hypothesis ids given above.
+""" + CLAIM_RULES
+
+
 def format_discussion(entries: list[dict]) -> str:
     """Public discussion among the players (PLAYER self-introduction + open talk), D<k> numbered."""
     out = []
@@ -254,7 +315,11 @@ CONTRADICTION_FINISH_RULE = ("Use your contradiction check above. Name as murder
 def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_hypotheses: list[dict] | None,
                           budget_left: int, budget_total: int, must_finish: bool, casefile: dict | None = None,
                           outsider: bool = False, discussion: list[dict] | None = None,
-                          third_party_hint: bool = False, contradiction: dict | None = None) -> str:
+                          third_party_hint: bool = False, contradiction: dict | None = None,
+                          fixed_hypotheses: bool = False, propose_k: int = 0) -> str:
+    """``fixed_hypotheses`` (RunConfig.bayes_update): the hypotheses and probabilities are carried by code; the
+    ASK may not restate them. ``propose_k`` (RunConfig.eig_select_k): the ASK proposes k candidate questions
+    without predictions; predictions come from a separate call per candidate (predict_prompt)."""
     hyp = json.dumps(current_hypotheses, ensure_ascii=False, indent=1) if current_hypotheses else "(none yet)"
     notes = ("\nYour case notes, written by you from your script before the investigation:\n"
              + json.dumps(casefile, ensure_ascii=False, indent=1) + "\n") if casefile else ""
@@ -266,6 +331,21 @@ def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_
                 "based on your " + ("case briefing" if outsider else "script") + " and the dialogue so far.")
         if contradiction is not None:
             task += " " + CONTRADICTION_FINISH_RULE
+    elif propose_k or fixed_hypotheses:
+        first = ("Your hypotheses and their probabilities are given above; they were updated by Bayes' rule from your "
+                 "own earlier answer predictions. Keep them as they are. "
+                 if fixed_hypotheses else
+                 "First state the possible accounts of the case (hypotheses) and your belief in each given what you know now. ")
+        if propose_k:
+            ask = (f"Then propose {propose_k} different candidate questions, each to one player, that could help you tell "
+                   "your hypotheses apart. Do not predict the answers yet; the question that best separates your "
+                   "hypotheses will be chosen and asked. ")
+        else:
+            ask = ("Then decide whom you will ask what, choosing a question that helps you tell your hypotheses apart, "
+                   "and predict how that player would answer under each hypothesis. ")
+        task = f"Questions remaining: {budget_left} of {budget_total}.\n" + first + ask + "Or, if you are ready, FINISH."
+        if third_party_hint:
+            task += "\n" + THIRD_PARTY_HINT
     else:
         task = (f"Questions remaining: {budget_left} of {budget_total}.\n"
                 "First state the possible accounts of the case (hypotheses) and your belief in each given what you know now. "
@@ -287,12 +367,13 @@ What you need to pay attention to: {goal}
 Dialogue so far:
 {format_dialogue(turns)}
 
-Your hypotheses after the last answer:
+{"Your current hypotheses (probabilities computed by Bayes' rule):" if fixed_hypotheses and current_hypotheses else "Your hypotheses after the last answer:"}
 {hyp}
 
 {task}
 
-{ASK_CONTRACT}"""
+{ASK_CONTRACT if must_finish or not (propose_k or (fixed_hypotheses and current_hypotheses))
+ else ask_contract_variant(propose_k=propose_k, restate_hypotheses=not (fixed_hypotheses and current_hypotheses))}"""
 
 
 CONTRADICTION_SCHEMA = {"type": "object", "properties": {
@@ -340,17 +421,23 @@ PROBE_SCHEMA = {"type": "object", "properties": {
     "required": ["by_victim"]}
 
 
-def suspect_probe_prompt(*, script: str, goal: str, turns: list[dict], victims: list[str], names: list[str]) -> str:
-    """Measurement-only probe (E8): the reply is logged and never shown to the detective again."""
-    return f"""Your character script:
+def suspect_probe_prompt(*, script: str, goal: str, turns: list[dict], victims: list[str], names: list[str],
+                         outsider: bool = False, discussion: list[dict] | None = None) -> str:
+    """Measurement-only probe (E8): the reply is logged and never shown to the detective again.
+    ``outsider``/``discussion`` (2026-11-30): the briefing replaces the script and the watched discussion is shown;
+    with both off the prompt is unchanged."""
+    src = "case briefing" if outsider else "script"
+    disc = ("\nPublic discussion among the players before your questioning (you watched it; you did not take part). "
+            "Statements are claims, not established facts.\n" + format_discussion(discussion) + "\n") if discussion else ""
+    return f"""{"Case briefing:" if outsider else "Your character script:"}
 {script}
 
 What you need to pay attention to: {goal}
-
+{disc}
 Dialogue so far:
 {format_dialogue(turns)}
 
-Based only on your script and the dialogue so far, how likely is each player (including yourself) to be the one who killed each victim?
+Based only on your {src}{" and the discussion" if discussion else ""} and the dialogue so far, how likely is each player{"" if outsider else " (including yourself)"} to be the one who killed each victim?
 Players: {", ".join(names)}
 Victims: {", ".join(victims)}
 Give a percentage for every player, for every victim; the percentages for one victim should sum to 100.
@@ -494,6 +581,20 @@ ASK_SCHEMA = {"type": "object", "properties": {
         "required": ["hypothesis_id", "answer_probabilities"]}}},
     "required": ["action", "hypotheses", "target", "question", "answer_types", "predictions"]}
 
+_ANSWER_TYPES = ASK_SCHEMA["properties"]["answer_types"]
+_PREDICTIONS = ASK_SCHEMA["properties"]["predictions"]
+PREDICT_SCHEMA = {"type": "object", "properties": {"answer_types": _ANSWER_TYPES, "predictions": _PREDICTIONS},
+                  "required": ["answer_types", "predictions"]}
+_CANDIDATES = {"type": "array", "items": {"type": "object", "properties": {
+    "target": {"type": "string"}, "question": {"type": "string"}}, "required": ["target", "question"]}}
+PROPOSE_SCHEMA = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["ASK"]}, "hypotheses": {"type": "array", "items": _HYP},
+    "candidates": _CANDIDATES}, "required": ["action", "hypotheses", "candidates"]}
+PROPOSE_FIXED_SCHEMA = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["ASK"]}, "candidates": _CANDIDATES}, "required": ["action", "candidates"]}
+ASK_FIXED_SCHEMA = {"type": "object", "properties": {k: v for k, v in ASK_SCHEMA["properties"].items() if k != "hypotheses"},
+                    "required": [k for k in ASK_SCHEMA["required"] if k != "hypotheses"]}
+
 FINISH_SCHEMA = {"type": "object", "properties": {
     "action": {"type": "string", "enum": ["FINISH"]},
     "case_explanation": {"type": "string"},
@@ -543,6 +644,9 @@ CASEFILE_QUOTED_SCHEMA["properties"]["my_actions"]["items"]["properties"]["resul
                                  "required": ["result", "quote"]}]}
 
 ACTION_SCHEMA = {"anyOf": [ASK_SCHEMA, FINISH_SCHEMA]}
+PROPOSE_ACTION_SCHEMA = {"anyOf": [PROPOSE_SCHEMA, FINISH_SCHEMA]}
+PROPOSE_FIXED_ACTION_SCHEMA = {"anyOf": [PROPOSE_FIXED_SCHEMA, FINISH_SCHEMA]}
+ASK_FIXED_ACTION_SCHEMA = {"anyOf": [ASK_FIXED_SCHEMA, FINISH_SCHEMA]}
 UPDATE_SCHEMA = {"type": "object", "properties": {"hypotheses": {"type": "array", "items": _HYP}},
                  "required": ["hypotheses"]}
 EXTRACT_SCHEMA = {"type": "object", "properties": {

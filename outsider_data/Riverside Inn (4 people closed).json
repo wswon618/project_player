@@ -1,0 +1,38 @@
+{
+ "script": "Riverside Inn (4 people closed)",
+ "variants": [
+  "LM05",
+  "LM06"
+ ],
+ "victims": [
+  "Meng Sanchun"
+ ],
+ "setting": "The Jianghu Inn, a roadside inn in Liangcheng in the year 1170, frequented by travellers of the martial world (jianghu). Five people live and work at the inn.",
+ "victim_profile": "Meng Sanchun, originally from Pengcheng, one of the two owners of the Jianghu Inn, which he opened with his sworn brother Zhang Jinyin. He married Zhang Hongsheng in 1165.",
+ "characters": [
+  {
+   "name": "Cai Siniang",
+   "public_role": "A young woman from Liangcheng, skilled with the sword, who has worked as a server at the inn since 1165."
+  },
+  {
+   "name": "Zhang Jinyin",
+   "public_role": "A Liangcheng native and co-owner of the inn; Meng Sanchun's sworn brother of many years."
+  },
+  {
+   "name": "Zhang Hongsheng",
+   "public_role": "Meng Sanchun's wife since 1165; she runs the inn's day-to-day business."
+  },
+  {
+   "name": "Hong Jiangshui",
+   "public_role": "A young man who has worked as a server at the inn since 1165."
+  }
+ ],
+ "discovery": "On the night of October 25, 1170, a little after 11 pm, after the inn had closed, a scream was heard and Meng Sanchun was found dead in the inn's latrine.",
+ "gm_questions_answered_by_brief": [
+  "Where was Meng Sanchun killed?",
+  "When was Meng Sanchun killed?",
+  "What is the relationship between Zhang Hongsheng and Hong Jiangshui?",
+  "What is the relationship between Hong Jiangshui and Zhang Hongsheng?"
+ ],
+ "provenance": "Written by hand from the four original character scripts (english/Riverside Inn (4 people closed)/json), checked against the LM05/LM06 variants. Left out on purpose: cause of death, the state of the body, who screamed and who found it, anyone's movements that night, the gem, the old feud of the Yanshan Hall and the Hong family, and every private relationship with the victim."
+}

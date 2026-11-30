@@ -1,0 +1,35 @@
+{
+ "script": "Deadly Fountain (4 people closed)",
+ "variants": [
+  "LM03",
+  "LM04"
+ ],
+ "victims": [
+  "Li Guofu"
+ ],
+ "setting": "The Cube Community, a residential compound in a city. Its property company runs a small night-shift security team that guards the compound's front gate and, since it was opened, its back gate. For some years the city has been shaken by a widely reported series of unsolved rape-and-dismemberment murders.",
+ "victim_profile": "Li Guofu, the night-shift security captain of the Cube Community's property company. He led the four-person night security team and drew up its duty rota.",
+ "characters": [
+  {
+   "name": "He Laoliu",
+   "public_role": "A night-shift security guard at the Cube Community, working under Li Guofu for several years."
+  },
+  {
+   "name": "Mu Bei",
+   "public_role": "A night-shift security guard at the Cube Community who joined the team about half a year ago."
+  },
+  {
+   "name": "Zhang Jie",
+   "public_role": "A young woman who works as a night-shift security guard at the Cube Community, under Li Guofu."
+  },
+  {
+   "name": "Neighbor Wang",
+   "public_role": "A resident of the Cube Community who often dropped in at the security duty room at night to play cards."
+  }
+ ],
+ "discovery": "Late one evening, while the night shift was on duty, Li Guofu was found dead at the fountain in the middle of the compound. The police were called and sealed off the scene.",
+ "gm_questions_answered_by_brief": [
+  "Where was Li Guofu killed?"
+ ],
+ "provenance": "Written by hand from the four original character scripts (english/Deadly Fountain (4 people closed)/json), checked against the LM03/LM04 variants. Left out on purpose: cause of death, the state of the body, who found it, the exact time, the duty pairings and anyone's movements that night, the gambling debts, and every private relationship with the victim."
+}

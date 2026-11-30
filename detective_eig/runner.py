@@ -12,6 +12,7 @@ Information separation
 """
 from __future__ import annotations
 
+import math
 import json
 import os
 import time
@@ -19,11 +20,32 @@ from dataclasses import asdict, dataclass
 
 from . import prompts as P
 from .data import Case
-from .eig import bayes_reference, compute_eig, entropy, normalize
+from .eig import bayes_reference, compute_eig, entropy, normalize, soft_bayes
 from .llm import ChatBackend, LLMSystemError, parse_json, single
 from .policy import POLICY2_SCHEMA, policy2_prompt, verify_policy
 from .validate import (canon_person, validate_answer_semantics, validate_ask, validate_casefile, validate_finish,
                        validate_hypotheses)
+
+
+RENORM_TOL = 0.2
+
+
+def _renormalize_near_one(hyps) -> float | None:
+    """Rescale hypothesis probabilities in place when their sum is off by at most RENORM_TOL.
+
+    Used only for the free update under --bayes_update, whose output is carried into the next
+    turn. Returns the raw sum when rescaled, else None (malformed input is left to the validator)."""
+    if not isinstance(hyps, list) or not hyps or not all(isinstance(h, dict) for h in hyps):
+        return None
+    ps = [h.get("probability") for h in hyps]
+    if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and 0.0 <= x <= 1.0 for x in ps):
+        return None
+    s = float(sum(ps))
+    if s <= 0 or abs(s - 1.0) <= 1e-6 or abs(s - 1.0) > RENORM_TOL:
+        return None
+    for h in hyps:
+        h["probability"] = h["probability"] / s
+    return s
 
 
 @dataclass
@@ -58,6 +80,19 @@ class RunConfig:
     bayes_update: bool = False          # opt-in (2026-11-30): once hypotheses exist they are carried by code; after an
                                         # exactly matched answer their probabilities become the Bayes posterior (no
                                         # detective call); otherwise the detective revises them freely as before
+    soft_bayes: bool = False            # opt-in (2026-11-30), needs bayes_update: a non-exact answer is scored against every
+                                        # predicted answer type (judge, 0..1) and the hypotheses get the virtual-evidence
+                                        # posterior; the detective may then add new hypotheses (total <= expand_cap).
+                                        # Falls back to the free update if the scores are invalid or all zero
+    expand_cap: float = 0.2
+    likelihood_floor: float = 0.05      # soft_bayes: P(obs | w) = floor + (1 - floor) * P_pred(obs | w), also for exact
+                                        # matches, so a lying or misjudged answer cannot zero out a hypothesis
+    max_hypotheses: int = 8             # soft_bayes: keep the most probable ones after expansion
+    finish_posterior: str = "off"       # opt-in (2026-11-30), needs bayes_update: "check" = if the FINISH accusation
+                                        # disagrees with the posterior mass of the carried hypotheses (margin
+                                        # finish_margin), ask once more with the numbers; "force" = accuse the
+                                        # posterior argmax. Any mode != off also scores the argmax as a counterfactual
+    finish_margin: float = 0.2
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -81,6 +116,10 @@ class Runner:
         if cfg.contradiction_check and (case.outsider is not None or cfg.discussion_rounds):
             # its prompt shows only the character script and the detective's dialogue (no briefing/discussion)
             raise ValueError("contradiction_check is not supported with outsider or discussion mode yet")
+        if (cfg.soft_bayes or cfg.finish_posterior != "off") and not cfg.bayes_update:
+            raise ValueError("soft_bayes and finish_posterior need bayes_update")
+        if cfg.finish_posterior not in ("off", "check", "force"):
+            raise ValueError(f"finish_posterior must be off/check/force, got {cfg.finish_posterior!r}")
         self.npc_names = case.npcs
         self.all_names = case.character_order
         self.calls = {"detective": 0, "detective_rewrite": 0, "npc": 0, "judge": 0, "judge_extract_rewrite": 0}
@@ -407,6 +446,150 @@ class Runner:
                      "candidates": [{k: v for k, v in r.items() if not k.startswith("_")} for r in scored]}
         return best["_full"], best["_comp"], selection
 
+    def _soft_update(self, ask: dict, comp: dict, turn: dict, answer_text: str, extracted: dict) -> dict:
+        """RunConfig.soft_bayes: graded match -> virtual-evidence posterior -> optional new hypotheses."""
+        ids = [a["id"] for a in ask["answer_types"]]
+        judge = self._judge("judge:soft_match", P.soft_match_prompt(
+            question=ask["question"], answer_text=answer_text, extracted=extracted,
+            answer_types=ask["answer_types"]), P.SOFT_MATCH_SCHEMA)
+        compat: dict[str, float] = {}
+        for e in judge.get("scores") or []:
+            if isinstance(e, dict) and e.get("id") in ids and isinstance(e.get("score"), (int, float)) \
+                    and not isinstance(e.get("score"), bool) and math.isfinite(e["score"]):
+                compat[e["id"]] = min(max(float(e["score"]), 0.0), 1.0)
+        res: dict = {"judge": judge, "compat": compat, "hypotheses": None}
+        if set(compat) != set(ids):
+            res["status"] = "invalid_scores"
+            return res
+        sb = soft_bayes(comp["belief"], comp["likelihood"], compat, self.cfg.likelihood_floor)
+        res.update(status=sb["status"], posterior=sb["posterior"], obs_likelihood=sb["obs_likelihood"],
+                   entropy_bits=sb["entropy_bits"])
+        if sb["status"] != "ok":
+            return res
+        post = sb["posterior"]
+        hyps = [{"id": h["id"], "explanation": h["explanation"], "probability": post[h["id"]]}
+                for h in ask["hypotheses"] if post.get(h["id"], 0.0) > 1e-9]
+        old_ids = {h["id"] for h in hyps}
+        cap = self.cfg.expand_cap
+
+        def check(o):
+            errs: list[str] = []
+            new = o.get("new_hypotheses")
+            if not isinstance(new, list):
+                return ["new_hypotheses: must be a list"]
+            for i, h in enumerate(new):
+                if not isinstance(h, dict) or not isinstance(h.get("id"), str) or not h["id"].strip():
+                    errs.append(f"new_hypotheses[{i}].id: must be a non-empty string")
+                elif h["id"] in old_ids or sum(x.get("id") == h["id"] for x in new if isinstance(x, dict)) > 1:
+                    errs.append(f"new_hypotheses[{i}].id: {h['id']!r} is already used")
+                if not isinstance(h, dict) or not isinstance(h.get("explanation"), str) or not h["explanation"].strip():
+                    errs.append(f"new_hypotheses[{i}].explanation: must be a non-empty string")
+                if isinstance(h, dict):
+                    q = " ".join(str(h.get("trigger_quote") or "").lower().split())
+                    if len(q) < 3 or q not in " ".join(answer_text.lower().split()):
+                        errs.append(f"new_hypotheses[{i}].trigger_quote: must be copied word for word from the answer")
+                    if isinstance(h.get("explanation"), str) and not any(
+                            n.lower() in h["explanation"].lower() for n in self.all_names):
+                        errs.append(f"new_hypotheses[{i}].explanation: must name the killer(s) among the players")
+                p = h.get("probability") if isinstance(h, dict) else None
+                if not (isinstance(p, (int, float)) and not isinstance(p, bool) and math.isfinite(p) and 0 < p <= 1):
+                    errs.append(f"new_hypotheses[{i}].probability: must be a number in (0, 1]")
+            if not errs:
+                tot = sum(h["probability"] for h in new)
+                if tot > cap + 1e-6:
+                    errs.append(f"new_hypotheses: probabilities sum to {tot:.4g}, more than the allowed {cap:g}")
+            return errs
+
+        try:
+            exp, attempts = self._detective_call("detective:expand",
+                                                 P.expand_prompt(turn=turn, hypotheses=hyps, cap=cap, names=self.all_names),
+                                                 P.EXPAND_SCHEMA, check)
+            new = exp["new_hypotheses"]
+        except RunEnd as e:  # a failed expansion keeps the Bayes posterior; it never ends the run
+            new, attempts = [], []
+            res["expand_error"] = e.detail
+        tot = sum(h["probability"] for h in new)
+        merged = [dict(h, probability=h["probability"] * (1 - tot)) for h in hyps] + \
+                 [{"id": h["id"], "explanation": h["explanation"], "probability": h["probability"]} for h in new]
+        merged.sort(key=lambda h: -h["probability"])
+        merged = merged[:self.cfg.max_hypotheses]
+        z = sum(h["probability"] for h in merged)
+        for h in merged:
+            h["probability"] = h["probability"] / z
+        res.update(hypotheses=merged, n_added=sum(h["id"] not in old_ids for h in merged),
+                   new_hypotheses=new, expand_attempts=attempts)
+        return res
+
+    def _finish_posterior(self, out: dict, attempts: list, prompt: str, hyps: list[dict]):
+        """RunConfig.finish_posterior: compare the FINISH accusation with the carried hypotheses' posterior mass."""
+        names, victims = self.all_names, self.det.victims
+        judge = self._judge("judge:hyp_culprits", P.hypothesis_culprits_prompt(
+            hypotheses=hyps, victims=victims, names=names), P.CULPRITS_SCHEMA)
+        by_id = {}
+        for a in judge.get("accounts") or []:
+            if not isinstance(a, dict):
+                continue
+            ks = {}
+            for k in a.get("killers") or []:
+                if not isinstance(k, dict):
+                    continue
+                v = self._match_name(k.get("victim"), victims)
+                if v is None:
+                    continue
+                ks[v] = tuple(sorted({n for n in (self._match_name(x, names) for x in k.get("suspects") or []) if n}))
+            by_id[a.get("id")] = ks
+        rec: dict = {"judge": judge, "victims": [], "mode": self.cfg.finish_posterior}
+        if not all(h["id"] in by_id for h in hyps):
+            rec["status"] = "culprits_missing"
+            return out, attempts, rec
+        accused = {e["victim"]: tuple(sorted(e.get("suspects", []))) if e.get("status") == "identified" else ()
+                   for e in out["murderer"]["by_victim"]}
+        conflicts, argmax = [], {}
+        for v in victims:
+            mass: dict[tuple, float] = {}
+            for h in hyps:
+                s = by_id[h["id"]].get(v, ())
+                mass[s] = mass.get(s, 0.0) + float(h["probability"])
+            ranked = sorted(mass.items(), key=lambda kv: -kv[1])
+            top = next(((s, p) for s, p in ranked if s), None)  # most probable non-empty culprit set
+            argmax[v] = top[0] if top else ()
+            acc = accused.get(v, ())
+            entry = {"victim": v, "accused": list(acc), "mass": [[list(s), p] for s, p in ranked],
+                     "argmax": list(argmax[v]), "accused_mass": mass.get(acc, 0.0)}
+            rec["victims"].append(entry)
+            if top and acc != top[0] and top[1] - mass.get(acc, 0.0) >= self.cfg.finish_margin:
+                conflicts.append({"victim": v, "accused": list(acc), "mass": ranked[:4]})
+        rec["status"] = "conflict" if conflicts else "consistent"
+        cf = json.loads(json.dumps(out))
+        for e in cf["murderer"]["by_victim"]:
+            s = argmax.get(e["victim"], ())
+            if s:
+                e.update(status="identified", suspects=list(s))
+        if any(argmax.values()):
+            cf["murderer"]["existence"] = "present"
+        rec["argmax_finish"] = cf
+        if not conflicts:
+            return out, attempts, rec
+        if self.cfg.finish_posterior == "force":
+            rec["original_output"] = out
+            return cf, attempts, rec
+
+        def check(o):
+            if o.get("action") != "FINISH":
+                return ["action: must be 'FINISH'"]
+            return validate_finish(o, self.all_names, self.det.victims, len(self.turns),
+                                   self_name=self.det.name if self.cfg.forbid_self_accusation else None,
+                                   n_discussion=len(self.discussion))
+        try:
+            new, new_attempts = self._detective_call("detective:finish_recheck",
+                                                     prompt + P.finish_posterior_note(conflicts), P.FINISH_SCHEMA, check)
+        except RunEnd as e:  # keep the first FINISH if the recheck fails
+            rec["recheck_error"] = e.detail
+            return out, attempts, rec
+        rec["original_output"] = out
+        rec["changed"] = new["murderer"] != out["murderer"]
+        return new, attempts + new_attempts, rec
+
     # ------------------------------------------------------------------ loop
     def run(self) -> dict:
         t0 = time.time()
@@ -485,7 +668,11 @@ class Runner:
                     force_finish = True  # early FINISH: run the check first, then ask for FINISH again
                     continue
                 if out["action"] == "FINISH":
+                    post_check = None
+                    if self.cfg.finish_posterior != "off" and hyps_for_prompt:
+                        out, attempts, post_check = self._finish_posterior(out, attempts, prompt, hyps_for_prompt)
                     finish = {"output": out, "attempts": attempts, "after_turns": len(self.turns),
+                              "posterior_check": post_check,
                               "budget_exhausted": asked >= budget}  # not must_finish: a forced FINISH after an
                                                                      # early contradiction check is not budget exhaustion
                     end_reason = "budget_exhausted_finish" if asked >= budget else "finish"
@@ -512,21 +699,40 @@ class Runner:
 
                 turn = {"turn": turn_no, "target": out["target"], "question": out["question"], "answer_text": answer_text}
                 self.turns.append(turn)
+                renorm: dict = {}
                 def check_update(o):
                     errs: list[str] = []
+                    if self.cfg.bayes_update:
+                        raw = _renormalize_near_one(o.get("hypotheses"))
+                        if raw is not None:
+                            renorm["raw_sum"] = raw
                     validate_hypotheses(o.get("hypotheses"), errs)
                     return errs
 
+                soft = None
+                if self.cfg.soft_bayes and ref.get("status") != "ok":
+                    soft = self._soft_update(out, comp, turn, answer_text, extracted)
                 if self.cfg.bayes_update and ref.get("status") == "ok":
                     post = ref["posterior"]
+                    if self.cfg.soft_bayes:  # same floored likelihood as the non-exact path
+                        onehot = {a["id"]: float(a["id"] == match["answer_ids"][0]) for a in out["answer_types"]}
+                        post = soft_bayes(comp["belief"], comp["likelihood"], onehot,
+                                          self.cfg.likelihood_floor)["posterior"]
                     upd = {"hypotheses": [{"id": h["id"], "explanation": h["explanation"], "probability": post[h["id"]]}
                                           for h in out["hypotheses"] if post.get(h["id"], 0.0) > 1e-9]}
                     upd_attempts, update_mode = [], "bayes"
+                elif soft is not None and soft.get("hypotheses") is not None:
+                    upd = {"hypotheses": soft["hypotheses"]}
+                    upd_attempts, update_mode = soft.get("expand_attempts", []), "soft_bayes"
+                    if soft.get("n_added"):
+                        update_mode += f"+{soft['n_added']}new"
                 else:
                     upd, upd_attempts = self._detective_call(
                         "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"]),
                         P.UPDATE_SCHEMA, check_update)
                     update_mode = "free" if not self.cfg.bayes_update else f"free:{ref.get('status')}"
+                    if renorm:
+                        update_mode += f":renorm({renorm['raw_sum']:.4g})"
                 hyps_for_prompt = upd["hypotheses"]
                 b = validate_hypotheses(upd["hypotheses"], [])
                 observed_h = entropy(normalize({k: float(v) for k, v in b.items()}))
@@ -544,6 +750,7 @@ class Runner:
                     "detective_update": {"hypotheses": upd["hypotheses"], "attempts": upd_attempts,
                                          "entropy_bits": observed_h, "mode": update_mode},
                     "eig_selection": selection,
+                    "soft_bayes": soft and {k: v for k, v in soft.items() if k not in ("hypotheses", "expand_attempts")},
                     "budget": {"used": asked, "total": budget},
                 }
                 self._append_turn(rec)
@@ -563,6 +770,9 @@ class Runner:
             self._write("finish.json", finish)
             from .scoring import score_finish
             summary["finish_score"] = score_finish(self.case, finish["output"], self)
+            pc = finish.get("posterior_check")
+            if pc and pc.get("argmax_finish") is not None:
+                summary["finish_score_posterior_argmax"] = score_finish(self.case, pc["argmax_finish"], self)
             if self.cfg.run_wellplay:
                 from .wellplay import run_wellplay
                 try:

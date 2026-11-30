@@ -673,3 +673,83 @@ POLICY_SCHEMA = {"type": "object", "properties": {
 SECRET_SCHEMA = {"type": "object", "properties": {
     "person_match": {"type": "boolean"}, "action_match": {"type": "boolean"}, "reason": {"type": "string"}},
     "required": ["person_match", "action_match", "reason"]}
+
+
+# ------------------------------------------------- soft Bayes update / posterior-consistent FINISH (opt-in)
+
+def soft_match_prompt(*, question: str, answer_text: str, extracted: dict, answer_types: list[dict]) -> str:
+    """RunConfig.soft_bayes: graded compatibility of the actual reply with every predicted answer type."""
+    claims = extracted.get("claims") or []
+    numbered = "\n".join(f"  [{i}] {json.dumps(c, ensure_ascii=False)}" for i, c in enumerate(claims)) or "  (none)"
+    return f"""Rate how well the actual reply agrees with each predicted answer type.
+Question: {question}
+Actual reply: {answer_text}
+Structured reading of the actual reply: response_type = {json.dumps(extracted.get("response_type"))}, claims =
+{numbered}
+Predicted answer types: {json.dumps(answer_types, ensure_ascii=False)}
+
+For EVERY predicted answer type give a score in [0, 1]:
+- 1: the reply says what this type says on the asked point (extra details do not lower the score unless they contradict it).
+- around 0.5: the reply agrees with part of it, or is vaguer than it, without contradicting it.
+- 0: the reply contradicts it (different person, place or time on the asked point, opposite affirm/deny), or is a different response type (e.g. the type says "does not know" but the reply makes a claim).
+Judge only agreement in meaning; do not judge whether the reply is true.
+Output: {{"scores": [{{"id": "<answer type id>", "score": <0..1>, "reason": "<short>"}}, ...]}}"""
+
+
+SOFT_MATCH_SCHEMA = {"type": "object", "properties": {"scores": {"type": "array", "items": {"type": "object", "properties": {
+    "id": {"type": "string"}, "score": {"type": "number"}, "reason": {"type": "string"}},
+    "required": ["id", "score", "reason"]}}}, "required": ["scores"]}
+
+
+def expand_prompt(*, turn: dict, hypotheses: list[dict], cap: float, names: list[str]) -> str:
+    return f"""You asked {turn['target']}: {turn['question']}
+{turn['target']} answered: {turn['answer_text']}
+
+Your hypotheses after this answer (probabilities computed by Bayes' rule from your own predictions):
+{json.dumps(hypotheses, ensure_ascii=False, indent=1)}
+
+Add a new hypothesis ONLY if the answer states a specific fact that none of these hypotheses can explain. In almost all turns nothing needs adding.
+Each new hypothesis must:
+- quote, word for word, the sentence or phrase of the answer that none of the existing hypotheses explains ("trigger_quote");
+- be a complete, specific account that names who killed each victim, using only these players: {json.dumps(names, ensure_ascii=False)}. Vague catch-alls ("someone else", "an unknown villager") are not allowed.
+You cannot change the existing hypotheses or their relative probabilities. The new hypotheses together may take at most {cap:g} of the probability; the existing ones are scaled down to make room.
+Output a single JSON object:
+{{"new_hypotheses": [{{"id": "<new id, not one of the ids above>", "trigger_quote": "<exact words from the answer>", "explanation": "<full account>", "probability": <p>}}, ...]}}
+Output {{"new_hypotheses": []}} if nothing needs adding. Statements are claims and may be untrue."""
+
+
+_NEW_HYP = {"type": "object", "properties": {"id": {"type": "string"}, "trigger_quote": {"type": "string"},
+    "explanation": {"type": "string"}, "probability": {"type": "number"}},
+    "required": ["id", "trigger_quote", "explanation", "probability"]}
+EXPAND_SCHEMA = {"type": "object", "properties": {"new_hypotheses": {"type": "array", "items": _NEW_HYP}},
+                 "required": ["new_hypotheses"]}
+
+
+def hypothesis_culprits_prompt(*, hypotheses: list[dict], victims: list[str], names: list[str]) -> str:
+    return f"""Below are accounts of a case. For each account and each victim, list who killed that victim according to that account.
+Use only these names: {json.dumps(names, ensure_ascii=False)}
+Victims: {json.dumps(victims, ensure_ascii=False)}
+Accounts:
+{json.dumps([{"id": h["id"], "explanation": h["explanation"]} for h in hypotheses], ensure_ascii=False, indent=1)}
+
+Report what the account says, not what you believe. Use an empty list if the account names nobody as that victim's killer (accident, suicide, unknown).
+Output: {{"accounts": [{{"id": "<account id>", "killers": [{{"victim": "<victim>", "suspects": ["<names>"]}}, ...]}}, ...]}}"""
+
+
+CULPRITS_SCHEMA = {"type": "object", "properties": {"accounts": {"type": "array", "items": {"type": "object", "properties": {
+    "id": {"type": "string"}, "killers": {"type": "array", "items": {"type": "object", "properties": {
+        "victim": {"type": "string"}, "suspects": {"type": "array", "items": {"type": "string"}}},
+        "required": ["victim", "suspects"]}}}, "required": ["id", "killers"]}}}, "required": ["accounts"]}
+
+
+def finish_posterior_note(conflicts: list[dict]) -> str:
+    lines = []
+    for c in conflicts:
+        mass = ", ".join(f"{' & '.join(s) if s else 'nobody'}: {p:.2f}" for s, p in c["mass"])
+        lines.append(f"- {c['victim']}: you accused {' & '.join(c['accused']) or 'nobody'}, but your hypotheses "
+                     f"(Bayes probabilities) give: {mass}")
+    return ("\n\nCheck before you finish. Your accusation does not follow your own hypothesis probabilities:\n"
+            + "\n".join(lines)
+            + "\nEither accuse the person your probabilities favour, or keep your accusation only if the dialogue gives "
+              "concrete evidence your hypotheses did not account for, and state that evidence in the explanation. "
+              "Output the FINISH JSON again.")

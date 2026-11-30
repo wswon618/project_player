@@ -554,8 +554,7 @@ def test_outsider_case_uses_briefing_all_characters_and_gm_questions():
             assert leak not in brief.lower()
     assert sum(r["value"] == "d" for r in load_case("LM01", "strategic", outsider=True).eval_rows) == 3
     assert not any(r["value"] == "d" for r in load_case("LM01", "original", outsider=True).eval_rows)
-    with pytest.raises(Exception, match="briefing"):
-        load_case("LM03", "original", outsider=True)
+    assert load_case("LM03", "original", outsider=True).detective == "Investigator"  # briefings exist for all scripts
 
 
 def test_outsider_episode_prompts_and_scoring(tmp_path):
@@ -874,3 +873,161 @@ def test_eig_select_with_bayes_update(tmp_path):
     assert r2["eig_selection"]["chosen"] == 1 and r2["ask"]["target"] == "Chief Wang"
     predict_prompts = [c["user"] for c in be.calls if c["role"] == "detective:predict"]
     assert '"probability": 0.' in predict_prompts[2] and "0.6" not in predict_prompts[2].split("Your hypotheses:")[1][:400]
+
+
+def _with_update(be, hyps):
+    inner = be.responder if hasattr(be, "responder") else None
+    assert inner is not None
+
+    def respond(role, system, user):
+        if role == "detective:update":
+            return json.dumps({"hypotheses": hyps})
+        return inner(role, system, user)
+    return ScriptedBackend(respond)
+
+
+def test_bayes_update_renormalizes_free_update_near_one(tmp_path):
+    hyps = [{"id": "H1", "explanation": "a", "probability": 0.6},
+            {"id": "H2", "explanation": "b", "probability": 0.3}]  # sums to 0.9
+    be = _with_update(_scripted([_ask(), _finish()], match_status="partial"), hyps)
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish"
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["detective_update"]["mode"] == "free:not_applied:partial:renorm(0.9)"
+
+
+def test_free_update_sum_off_still_fails_without_bayes_update(tmp_path):
+    hyps = [{"id": "H1", "explanation": "a", "probability": 0.6},
+            {"id": "H2", "explanation": "b", "probability": 0.3}]
+    be = _with_update(_scripted([_ask(), _finish()], match_status="partial"), hyps)
+    s = Runner(load_case("LM01", "strategic"), RunConfig(), be, str(tmp_path)).run()
+    assert s["end_reason"] == "detective_output_failure" and "sum=0.9" in s["end_detail"]
+
+
+def test_bayes_update_does_not_renormalize_far_from_one(tmp_path):
+    hyps = [{"id": "H1", "explanation": "a", "probability": 0.3},
+            {"id": "H2", "explanation": "b", "probability": 0.2}]
+    be = _with_update(_scripted([_ask(), _finish()], match_status="partial"), hyps)
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True), be, str(tmp_path)).run()
+    assert s["end_reason"] == "detective_output_failure"
+
+
+# ------------------------------------------------ soft Bayes update / FINISH posterior check
+def _roles(be, mapping):
+    inner = be.responder
+
+    def respond(role, system, user):
+        if role in mapping:
+            v = mapping[role]
+            v = v(user) if callable(v) else v
+            return v if isinstance(v, str) else json.dumps(v)
+        return inner(role, system, user)
+    return ScriptedBackend(respond)
+
+
+def _scores(**kw):
+    return {"scores": [{"id": k, "score": v, "reason": ""} for k, v in kw.items()]}
+
+
+def test_soft_bayes_one_hot_scores_equal_exact_bayes(tmp_path):
+    be = _roles(_scripted([_ask(), _finish()], match_status="partial"),
+                {"judge:soft_match": _scores(A1=1, A2=0, A3=0), "detective:expand": {"new_hypotheses": []}})
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, soft_bayes=True, likelihood_floor=0.0), be, str(tmp_path)).run()
+    assert s["end_reason"] == "finish"
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["detective_update"]["mode"] == "soft_bayes"
+    p = {h["id"]: h["probability"] for h in rec["detective_update"]["hypotheses"]}
+    assert p["H1"] == pytest.approx(0.48 / 0.52)
+    assert not any(c["role"] == "detective:update" for c in be.calls)
+
+
+def test_soft_bayes_uniform_scores_keep_belief_and_expansion_adds_hypothesis(tmp_path):
+    new = {"new_hypotheses": [{"id": "H3", "trigger_quote": "stuffing banknotes", "explanation": "Officer Li stole it and Chief Wang killed Zhao", "probability": 0.2}]}
+    be = _roles(_scripted([_ask(), _finish()], match_status="partial"),
+                {"judge:soft_match": _scores(A1=0.5, A2=0.5, A3=0.5), "detective:expand": new})
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, soft_bayes=True), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert s["end_reason"] == "finish" and rec["detective_update"]["mode"] == "soft_bayes+1new"
+    p = {h["id"]: h["probability"] for h in rec["detective_update"]["hypotheses"]}
+    assert p["H1"] == pytest.approx(0.6 * 0.8) and p["H2"] == pytest.approx(0.4 * 0.8) and p["H3"] == pytest.approx(0.2)
+    finish_prompt = [c["user"] for c in be.calls if c["role"] == "detective:turn"][-1]
+    assert "Officer Li stole it" in finish_prompt
+
+
+def test_soft_bayes_expansion_over_cap_keeps_posterior(tmp_path):
+    new = {"new_hypotheses": [{"id": "H3", "trigger_quote": "stuffing banknotes", "explanation": "Chief Wang did it", "probability": 0.5}]}
+    be = _roles(_scripted([_ask(), _finish()], match_status="partial"),
+                {"judge:soft_match": _scores(A1=1, A2=0, A3=0), "detective:expand": new})
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, soft_bayes=True), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert s["end_reason"] == "finish" and rec["detective_update"]["mode"] == "soft_bayes"
+    assert "more than the allowed" in rec["soft_bayes"]["expand_error"]
+
+
+def test_soft_bayes_invalid_scores_fall_back_to_free_update(tmp_path):
+    be = _roles(_scripted([_ask(), _finish()], match_status="partial"), {"judge:soft_match": _scores(A1=1)})
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, soft_bayes=True), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert s["end_reason"] == "finish" and rec["detective_update"]["mode"].startswith("free:")
+    assert rec["soft_bayes"]["status"] == "invalid_scores"
+
+
+def test_soft_bayes_and_finish_posterior_need_bayes_update(tmp_path):
+    with pytest.raises(ValueError):
+        Runner(load_case("LM01", "strategic"), RunConfig(soft_bayes=True), _scripted([]), str(tmp_path))
+    with pytest.raises(ValueError):
+        Runner(load_case("LM01", "strategic"), RunConfig(finish_posterior="check"), _scripted([]), str(tmp_path))
+
+
+_CULPRITS = {"accounts": [{"id": "H1", "killers": [{"victim": "Zhao Cishan", "suspects": ["Hu Investigate"]}]},
+                          {"id": "H2", "killers": [{"victim": "Zhao Cishan", "suspects": ["Chief Wang"]}]}]}
+
+
+def test_finish_posterior_check_asks_again_on_conflict(tmp_path):
+    be = _roles(_scripted([_ask(), _finish(suspects=("Chief Wang",))]),
+                {"judge:hyp_culprits": _CULPRITS, "detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    s = Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, finish_posterior="check"), be,
+               str(tmp_path)).run()
+    fin = json.loads((tmp_path / "finish.json").read_text())
+    pc = fin["posterior_check"]
+    assert pc["status"] == "conflict" and pc["changed"] is True
+    assert pc["victims"][0]["argmax"] == ["Hu Investigate"]
+    assert fin["output"]["murderer"]["by_victim"][0]["suspects"] == ["Hu Investigate"]
+    recheck = [c["user"] for c in be.calls if c["role"] == "detective:finish_recheck"][0]
+    assert "Hu Investigate: 0.92" in recheck
+    assert s["finish_score_posterior_argmax"]["murderer_by_victim"][0]["suspects"] == ["Hu Investigate"]
+
+
+def test_finish_posterior_force_and_consistent(tmp_path):
+    be = _roles(_scripted([_ask(), _finish(suspects=("Chief Wang",))]), {"judge:hyp_culprits": _CULPRITS})
+    Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, finish_posterior="force"), be,
+           str(tmp_path / "f")).run()
+    fin = json.loads((tmp_path / "f" / "finish.json").read_text())
+    assert fin["output"]["murderer"]["by_victim"][0]["suspects"] == ["Hu Investigate"]
+    assert not any(c["role"] == "detective:finish_recheck" for c in be.calls)
+    be = _roles(_scripted([_ask(), _finish(suspects=("Hu Investigate",))]), {"judge:hyp_culprits": _CULPRITS})
+    Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, finish_posterior="check"), be,
+           str(tmp_path / "c")).run()
+    fin = json.loads((tmp_path / "c" / "finish.json").read_text())
+    assert fin["posterior_check"]["status"] == "consistent"
+    assert not any(c["role"] == "detective:finish_recheck" for c in be.calls)
+
+
+def test_soft_bayes_expansion_needs_quote_from_answer_and_named_killer(tmp_path):
+    bad = {"new_hypotheses": [{"id": "H3", "trigger_quote": "he was at the well", "explanation": "someone else did it",
+                               "probability": 0.1}]}
+    be = _roles(_scripted([_ask(), _finish()], match_status="partial"),
+                {"judge:soft_match": _scores(A1=1, A2=0, A3=0), "detective:expand": bad})
+    Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, soft_bayes=True), be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    err = rec["soft_bayes"]["expand_error"]
+    assert "word for word" in err and "name the killer" in err and rec["detective_update"]["mode"] == "soft_bayes"
+
+
+def test_likelihood_floor_keeps_contradicted_hypothesis_alive():
+    from detective_eig.eig import soft_bayes
+    belief = {"H1": 0.5, "H2": 0.5}
+    lik = {"H1": {"A1": 1.0, "A2": 0.0}, "H2": {"A1": 0.0, "A2": 1.0}}
+    assert soft_bayes(belief, lik, {"A1": 1, "A2": 0})["posterior"]["H2"] == 0.0
+    post = soft_bayes(belief, lik, {"A1": 1, "A2": 0}, floor=0.05)["posterior"]
+    assert post["H2"] == pytest.approx(0.05 / 1.05)

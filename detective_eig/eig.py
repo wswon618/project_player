@@ -54,3 +54,18 @@ def bayes_reference(belief: dict[str, float], likelihood: dict[str, dict[str, fl
         return {"status": "zero_likelihood", "posterior": None, "entropy_bits": None}
     post = {w: belief[w] * likelihood[w].get(answer_id, 0.0) / z for w in belief}
     return {"status": "ok", "posterior": post, "entropy_bits": entropy(post)}
+
+
+def soft_bayes(belief: dict[str, float], likelihood: dict[str, dict[str, float]],
+               compat: dict[str, float], floor: float = 0.0) -> dict:
+    """Virtual-evidence update: P(obs | w) = sum_a P(a | w) * compat(a), compat in [0, 1].
+
+    A one-hot compat reproduces bayes_reference; a uniform compat leaves the belief unchanged.
+    floor > 0 mixes in a constant: P(obs | w) = floor + (1 - floor) * ..., so one surprising (possibly lying)
+    answer cannot drive a hypothesis to zero."""
+    lik = {w: floor + (1 - floor) * sum(likelihood[w].get(a, 0.0) * c for a, c in compat.items()) for w in belief}
+    z = sum(belief[w] * lik[w] for w in belief)
+    if z <= 0:
+        return {"status": "zero_likelihood", "posterior": None, "entropy_bits": None, "obs_likelihood": lik}
+    post = {w: belief[w] * lik[w] / z for w in belief}
+    return {"status": "ok", "posterior": post, "entropy_bits": entropy(post), "obs_likelihood": lik}

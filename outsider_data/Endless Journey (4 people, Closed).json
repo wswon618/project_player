@@ -32,5 +32,10 @@
   "Where was Tour Guide Liu killed?",
   "What is the relationship between Bai Duyun and Su Ning?"
  ],
- "provenance": "Written by hand from the four original character scripts (english/Endless Journey (4 people, Closed)/json), checked against the LM12/LM13 variants. Left out on purpose: cause of death, the state of the body, who found it and when, the hotel door lock, anyone's movements that night, the car accident, and every private relationship with the victim (including Zhou Ming's marriage to her)."
+ "provenance": "Written by hand from the four original character scripts (english/Endless Journey (4 people, Closed)/json), checked against the LM12/LM13 variants. Left out on purpose: cause of death, the state of the body, who found it and when, the hotel door lock, anyone's movements that night, the car accident, and every private relationship with the victim (including Zhou Ming's marriage to her).",
+ "scene_facts": "Tour guide Liu was last seen by the group on the evening of October 12 after check-in, and was found dead on her bed in her hotel room early on the morning of October 13. The examiner found heavy internal bleeding in the abdomen, bruising on the abdomen, and a thin ligature mark around her neck. Clumps of her hair had been torn out, and a pair of scissors with blood on it lay in the room. Her room door was found to open by turning the handle without a key card. The examiner placed death some time between about 1:00 and 5:00 am.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Tour Guide Liu die?",
+  "When was Tour Guide Liu killed?"
+ ]
 }

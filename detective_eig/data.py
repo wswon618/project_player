@@ -169,12 +169,15 @@ def _strip_goal_suffix(goals: list[str]) -> tuple[list[str], int]:
     return out, n
 
 
-def outsider_brief_text(brief: dict) -> str:
+def outsider_brief_text(brief: dict, scene_facts: bool = False) -> str:
     chars = "\n".join(f"- {c['name']}: {c['public_role']}" for c in brief["characters"])
+    scene = (f"Scene findings (what was observed when the body was found and established by examining it; "
+             f"not a conclusion about who did it):\n{brief['scene_facts']}\n") if scene_facts else ""
     return (f"Case briefing (given to you as the outside investigator)\n"
             f"Setting: {brief['setting']}\n"
             f"Victim: {brief['victim_profile']}\n"
             f"What happened: {brief['discovery']}\n"
+            + scene +
             f"People you can question:\n{chars}")
 
 
@@ -185,7 +188,11 @@ def load_outsider_brief(script_name: str) -> dict:
     return _read_json(path)
 
 
-def load_case(variant_id: str, condition: str, outsider: bool = False) -> Case:
+def load_case(variant_id: str, condition: str, outsider: bool = False, scene_facts: bool = False) -> Case:
+    """``scene_facts`` (outsider only, opt-in 2026-12-01): the briefing also gets the witness-perspective scene
+    findings (outsider_data/<script>.json "scene_facts"; leak-audited in outsider_data/leak_audit.json)."""
+    if scene_facts and not outsider:
+        raise ValueError("scene_facts is only for the outside investigator")
     if condition not in ALL_CONDITIONS:
         raise ValueError(f"condition must be one of {ALL_CONDITIONS}")
     meta = get_variant(variant_id)
@@ -245,10 +252,14 @@ def load_case(variant_id: str, condition: str, outsider: bool = False) -> Case:
             raise DataContractError(f"{variant_id}: a character is named {OUTSIDER_NAME!r}")
         detective = OUTSIDER_NAME
         outsider_char = Character(
-            name=OUTSIDER_NAME, acts=[outsider_brief_text(brief)],
+            name=OUTSIDER_NAME, acts=[outsider_brief_text(brief, scene_facts)],
             acts_goal=["Find out who killed " + ", ".join(brief["victims"]) + "."],
             victims=list(brief["victims"]), kill_by_me=[0] * len(brief["victims"]), is_murderer=False)
         brief_answered = set(brief.get("gm_questions_answered_by_brief", []))
+        if scene_facts:
+            if not brief.get("scene_facts"):
+                raise DataContractError(f"{variant_id}: no scene_facts in the briefing for {meta['script']!r}")
+            brief_answered |= set(brief.get("gm_questions_answered_by_scene_facts", []))
     eval_name = "GM" if outsider else detective
     variant_csv = _read_csv(os.path.join(vdir, "final_result", eval_name + ".csv"))
     orig_csv = _read_csv(os.path.join(ENGLISH_ROOT, meta["script"], "final_result", eval_name + ".csv"))

@@ -35,5 +35,10 @@
   "What is the relationship between Worker Wang and Ship Doctor Ling?",
   "What is the relationship between Worker Wang and Shipyard Worker Wang?"
  ],
- "provenance": "Written by hand from the four original character scripts (english/Desperate Sunshine (4 people closed)/json), checked against the LM10/LM11 variants. Left out on purpose: cause of death, the state of the body, the time of death, who found it, the ventilation ducts, anyone's movements, the drug trade, Naive Hen, the cause of Worker Wang's death, and every private relationship with the victim."
+ "provenance": "Written by hand from the four original character scripts (english/Desperate Sunshine (4 people closed)/json), checked against the LM10/LM11 variants. Left out on purpose: cause of death, the state of the body, the time of death, who found it, the ventilation ducts, anyone's movements, the drug trade, Naive Hen, the cause of Worker Wang's death, and every private relationship with the victim.",
+ "scene_facts": "Boss Yang was found dead on the bed in his cabin during the cruise that left port on June 19, 2222. His body was badly contorted and there were no wounds; the examiner found signs of acute poisoning with a fast-acting convulsant. His bodyguards had been posted at the cabin door through the evening, and the cabin's air-vent grille had been removed and was lying on the floor. The examiner placed death some time late on the evening of June 19, roughly between 21:00 and midnight.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Boss Yang die?",
+  "When was Boss Yang killed?"
+ ]
 }

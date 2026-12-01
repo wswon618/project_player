@@ -34,5 +34,10 @@
   "What is the relationship between Zhang Hongsheng and Hong Jiangshui?",
   "What is the relationship between Hong Jiangshui and Zhang Hongsheng?"
  ],
- "provenance": "Written by hand from the four original character scripts (english/Riverside Inn (4 people closed)/json), checked against the LM05/LM06 variants. Left out on purpose: cause of death, the state of the body, who screamed and who found it, anyone's movements that night, the gem, the old feud of the Yanshan Hall and the Hong family, and every private relationship with the victim."
+ "provenance": "Written by hand from the four original character scripts (english/Riverside Inn (4 people closed)/json), checked against the LM05/LM06 variants. Left out on purpose: cause of death, the state of the body, who screamed and who found it, anyone's movements that night, the gem, the old feud of the Yanshan Hall and the Hong family, and every private relationship with the victim.",
+ "scene_facts": "On the night of October 25, 1170, after the inn's five residents had finished drinking together and gone to their rooms, a scream was heard shortly after 11 pm; Zhang Hongsheng had found Meng Sanchun lying dead in the inn's latrine. He had a deep blade wound to the neck and his head had been hacked at. There were traces of vomit at his mouth and he smelled strongly of drink. The examiner placed death some time between about 10:45 and 11:30 pm.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Meng Sanchun die?",
+  "When was Meng Sanchun killed?"
+ ]
 }

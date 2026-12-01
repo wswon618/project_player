@@ -93,6 +93,9 @@ class RunConfig:
                                         # finish_margin), ask once more with the numbers; "force" = accuse the
                                         # posterior argmax. Any mode != off also scores the argmax as a counterfactual
     finish_margin: float = 0.2
+    structured_hyps: bool = False       # opt-in (2026-12-01), needs bayes_update and eig_select_k: witness-perspective
+                                        # hypotheses (killers per victim, timeline, observations incl. who would lie);
+                                        # the first hypotheses must name every suspect as a killer at least once
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -118,6 +121,8 @@ class Runner:
             raise ValueError("contradiction_check is not supported with outsider or discussion mode yet")
         if (cfg.soft_bayes or cfg.finish_posterior != "off") and not cfg.bayes_update:
             raise ValueError("soft_bayes and finish_posterior need bayes_update")
+        if cfg.structured_hyps and not (cfg.bayes_update and cfg.eig_select_k):
+            raise ValueError("structured_hyps needs bayes_update and eig_select_k")
         if cfg.finish_posterior not in ("off", "check", "force"):
             raise ValueError(f"finish_posterior must be off/check/force, got {cfg.finish_posterior!r}")
         self.npc_names = case.npcs
@@ -429,7 +434,8 @@ class Runner:
 
             prompt = P.predict_prompt(script=self.det.script_upto(self.act), goal=self.det.goal_upto(self.act),
                                       turns=self.turns, hypotheses=hyps, target=c["target"], question=c["question"],
-                                      outsider=self.case.outsider is not None, discussion=self.discussion)
+                                      outsider=self.case.outsider is not None, discussion=self.discussion,
+                                      structured=self.cfg.structured_hyps)
             try:
                 _, attempts = self._detective_call("detective:predict", prompt, P.PREDICT_SCHEMA, check)
             except RunEnd as e:
@@ -445,6 +451,58 @@ class Runner:
         selection = {"chosen": best["i"],
                      "candidates": [{k: v for k, v in r.items() if not k.startswith("_")} for r in scored]}
         return best["_full"], best["_comp"], selection
+
+    def _carry(self, h: dict, p: float) -> dict:
+        """A hypothesis carried by code with a new probability (structured: all fields; else id/explanation)."""
+        if self.cfg.structured_hyps:
+            return {**{k: v for k, v in h.items() if k != "previous_ids"}, "probability": p}
+        return {"id": h["id"], "explanation": h["explanation"], "probability": p}
+
+    def _validate_structured(self, hyps, *, coverage: bool, where: str = "hypotheses") -> list[str]:
+        """RunConfig.structured_hyps: killers per victim (canonicalised in place), timeline, observations."""
+        errs: list[str] = []
+        if not isinstance(hyps, list):
+            return [f"{where}: must be a list"]
+        named: set[str] = set()
+        for i, h in enumerate(hyps):
+            if not isinstance(h, dict):
+                continue
+            hid = h.get("id", i)
+            ks = h.get("killers")
+            if not isinstance(ks, list):
+                errs.append(f"{where}[{hid}].killers: must be a list with one entry per victim")
+                continue
+            seen = set()
+            for k in ks:
+                v = self._match_name(k.get("victim") if isinstance(k, dict) else None, self.det.victims)
+                if v is None:
+                    errs.append(f"{where}[{hid}].killers: unknown victim {k.get('victim') if isinstance(k, dict) else k!r}; "
+                                f"use one of {self.det.victims}")
+                    continue
+                if v in seen:
+                    errs.append(f"{where}[{hid}].killers: victim {v!r} listed twice")
+                seen.add(v)
+                k["victim"] = v
+                out_names = []
+                for x in k.get("suspects") or []:
+                    n = self._match_name(x, self.all_names)
+                    if n is None:
+                        errs.append(f"{where}[{hid}].killers[{v}]: {x!r} is not a player; use names from {self.all_names}")
+                    else:
+                        out_names.append(n)
+                k["suspects"] = sorted(set(out_names))
+                named.update(out_names)
+            missing = [v for v in self.det.victims if v not in seen]
+            if missing:
+                errs.append(f"{where}[{hid}].killers: missing victim(s) {missing}")
+            for f in ("timeline", "observations"):
+                if not isinstance(h.get(f), list) or not h[f]:
+                    errs.append(f"{where}[{hid}].{f}: must be a non-empty list")
+        if coverage:
+            absent = [n for n in self.npc_names if n not in named]
+            if absent:
+                errs.append(f"{where}: every suspect must be named as a killer in at least one hypothesis; missing {absent}")
+        return errs
 
     def _soft_update(self, ask: dict, comp: dict, turn: dict, answer_text: str, extracted: dict) -> dict:
         """RunConfig.soft_bayes: graded match -> virtual-evidence posterior -> optional new hypotheses."""
@@ -467,8 +525,7 @@ class Runner:
         if sb["status"] != "ok":
             return res
         post = sb["posterior"]
-        hyps = [{"id": h["id"], "explanation": h["explanation"], "probability": post[h["id"]]}
-                for h in ask["hypotheses"] if post.get(h["id"], 0.0) > 1e-9]
+        hyps = [self._carry(h, post[h["id"]]) for h in ask["hypotheses"] if post.get(h["id"], 0.0) > 1e-9]
         old_ids = {h["id"] for h in hyps}
         cap = self.cfg.expand_cap
 
@@ -488,7 +545,9 @@ class Runner:
                     q = " ".join(str(h.get("trigger_quote") or "").lower().split())
                     if len(q) < 3 or q not in " ".join(answer_text.lower().split()):
                         errs.append(f"new_hypotheses[{i}].trigger_quote: must be copied word for word from the answer")
-                    if isinstance(h.get("explanation"), str) and not any(
+                    if self.cfg.structured_hyps:
+                        errs += self._validate_structured([h], coverage=False, where=f"new_hypotheses[{i}]")
+                    elif isinstance(h.get("explanation"), str) and not any(
                             n.lower() in h["explanation"].lower() for n in self.all_names):
                         errs.append(f"new_hypotheses[{i}].explanation: must name the killer(s) among the players")
                 p = h.get("probability") if isinstance(h, dict) else None
@@ -502,17 +561,19 @@ class Runner:
 
         try:
             exp, attempts = self._detective_call("detective:expand",
-                                                 P.expand_prompt(turn=turn, hypotheses=hyps, cap=cap, names=self.all_names),
-                                                 P.EXPAND_SCHEMA, check)
+                                                 P.expand_prompt(turn=turn, hypotheses=hyps, cap=cap, names=self.all_names,
+                                                                 structured=self.cfg.structured_hyps),
+                                                 P.EXPAND_STRUCT_SCHEMA if self.cfg.structured_hyps else P.EXPAND_SCHEMA,
+                                                 check)
             new = exp["new_hypotheses"]
         except RunEnd as e:  # a failed expansion keeps the Bayes posterior; it never ends the run
             new, attempts = [], []
             res["expand_error"] = e.detail
         tot = sum(h["probability"] for h in new)
         merged = [dict(h, probability=h["probability"] * (1 - tot)) for h in hyps] + \
-                 [{"id": h["id"], "explanation": h["explanation"], "probability": h["probability"]} for h in new]
+                 [self._carry({k: v for k, v in h.items() if k != "trigger_quote"}, h["probability"]) for h in new]
         merged.sort(key=lambda h: -h["probability"])
-        merged = merged[:self.cfg.max_hypotheses]
+        merged = merged[:max(self.cfg.max_hypotheses, len(self.npc_names) + 2 if self.cfg.structured_hyps else 0)]
         z = sum(h["probability"] for h in merged)
         for h in merged:
             h["probability"] = h["probability"] / z
@@ -523,8 +584,11 @@ class Runner:
     def _finish_posterior(self, out: dict, attempts: list, prompt: str, hyps: list[dict]):
         """RunConfig.finish_posterior: compare the FINISH accusation with the carried hypotheses' posterior mass."""
         names, victims = self.all_names, self.det.victims
-        judge = self._judge("judge:hyp_culprits", P.hypothesis_culprits_prompt(
-            hypotheses=hyps, victims=victims, names=names), P.CULPRITS_SCHEMA)
+        if self.cfg.structured_hyps:  # killers are part of the hypotheses
+            judge = {"accounts": [{"id": h["id"], "killers": h.get("killers", [])} for h in hyps], "source": "structured"}
+        else:
+            judge = self._judge("judge:hyp_culprits", P.hypothesis_culprits_prompt(
+                hypotheses=hyps, victims=victims, names=names), P.CULPRITS_SCHEMA)
         by_id = {}
         for a in judge.get("accounts") or []:
             if not isinstance(a, dict):
@@ -632,7 +696,8 @@ class Runner:
                                                  budget_left=budget - asked, budget_total=budget, must_finish=must_finish,
                                                  casefile=casefile, outsider=self.case.outsider is not None,
                                                  discussion=self.discussion, third_party_hint=self.cfg.third_party_hint,
-                                                 contradiction=contradiction, fixed_hypotheses=fixed, propose_k=propose_k)
+                                                 contradiction=contradiction, fixed_hypotheses=fixed, propose_k=propose_k,
+                                                 structured=self.npc_names if self.cfg.structured_hyps else None)
                 parsed: dict = {}
 
                 def check(out, must_finish=must_finish):
@@ -650,6 +715,8 @@ class Runner:
                             errs = self._validate_candidates(out, propose_k)
                             if not fixed:
                                 validate_hypotheses(out.get("hypotheses"), errs)
+                                if self.cfg.structured_hyps:
+                                    errs += self._validate_structured(out.get("hypotheses"), coverage=True)
                             return errs
                         errs, comp = validate_ask(out, self.npc_names)
                         parsed["comp"] = comp
@@ -659,7 +726,8 @@ class Runner:
                 if must_finish:
                     schema = P.FINISH_SCHEMA
                 elif propose_k:
-                    schema = P.PROPOSE_FIXED_ACTION_SCHEMA if fixed else P.PROPOSE_ACTION_SCHEMA
+                    schema = (P.PROPOSE_FIXED_ACTION_SCHEMA if fixed else
+                              P.PROPOSE_STRUCT_ACTION_SCHEMA if self.cfg.structured_hyps else P.PROPOSE_ACTION_SCHEMA)
                 else:
                     schema = P.ASK_FIXED_ACTION_SCHEMA if fixed else P.ACTION_SCHEMA
                 out, attempts = self._detective_call("detective:turn", prompt, schema, check)
@@ -707,6 +775,8 @@ class Runner:
                         if raw is not None:
                             renorm["raw_sum"] = raw
                     validate_hypotheses(o.get("hypotheses"), errs)
+                    if self.cfg.structured_hyps:
+                        errs += self._validate_structured(o.get("hypotheses"), coverage=False)
                     return errs
 
                 soft = None
@@ -718,7 +788,7 @@ class Runner:
                         onehot = {a["id"]: float(a["id"] == match["answer_ids"][0]) for a in out["answer_types"]}
                         post = soft_bayes(comp["belief"], comp["likelihood"], onehot,
                                           self.cfg.likelihood_floor)["posterior"]
-                    upd = {"hypotheses": [{"id": h["id"], "explanation": h["explanation"], "probability": post[h["id"]]}
+                    upd = {"hypotheses": [self._carry(h, post[h["id"]])
                                           for h in out["hypotheses"] if post.get(h["id"], 0.0) > 1e-9]}
                     upd_attempts, update_mode = [], "bayes"
                 elif soft is not None and soft.get("hypotheses") is not None:
@@ -728,8 +798,9 @@ class Runner:
                         update_mode += f"+{soft['n_added']}new"
                 else:
                     upd, upd_attempts = self._detective_call(
-                        "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"]),
-                        P.UPDATE_SCHEMA, check_update)
+                        "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"],
+                                                                      structured=self.cfg.structured_hyps),
+                        P.UPDATE_STRUCT_SCHEMA if self.cfg.structured_hyps else P.UPDATE_SCHEMA, check_update)
                     update_mode = "free" if not self.cfg.bayes_update else f"free:{ref.get('status')}"
                     if renorm:
                         update_mode += f":renorm({renorm['raw_sum']:.4g})"

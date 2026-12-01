@@ -35,5 +35,10 @@
  "gm_questions_answered_by_brief": [
   "Where was Zhen Actress killed?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Terrifying Premiere (5 people, Closed)/json). The dressing room where the body was found is public; the time of death is a key clue, so only the time of discovery is given. Left out on purpose: cause of death, the state of the body, who found her, her condition on stage and when she went backstage, everyone's movements, and all private relationships (romances, the audition, the hate letters, family ties)."
+ "provenance": "Written by hand from the five original character scripts (english/Terrifying Premiere (5 people, Closed)/json). The dressing room where the body was found is public; the time of death is a key clue, so only the time of discovery is given. Left out on purpose: cause of death, the state of the body, who found her, her condition on stage and when she went backstage, everyone's movements, and all private relationships (romances, the audition, the hate letters, family ties).",
+ "scene_facts": "Zhen Actress appeared on stage with the cast at 16:30 looking tired, and shortly after the screening began at 17:00 her agent helped her backstage to rest in her dressing room. At about 18:50 the agent went to wake her, found her not breathing and raised the alarm; police sealed the room at 19:00. She was slumped over the makeup table in an awkward position with a pained expression, with no wounds or signs of a struggle. The examiner found a sedative and a fast-acting poison in her body. On the table were her cosmetics and a cup of water, and an anonymous threatening letter lay on the desk.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Zhen Actress die?",
+  "When was Zhen Actress killed?"
+ ]
 }

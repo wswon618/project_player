@@ -44,5 +44,10 @@
   "What is the relationship between Ken and Steven?",
   "What is the relationship between John and Steven?"
  ],
- "provenance": "Written by hand from the six original character scripts (english/Death Salute (6 people, Open)/json). The cell where he was found and the prison roles are public; the time of death is not given. Left out on purpose: how the body was found and who found it, the hanging and the suicide note, the cell locks, the cleaning shift, everyone's movements, and all secrets and enmities with the victim."
+ "provenance": "Written by hand from the six original character scripts (english/Death Salute (6 people, Open)/json). The cell where he was found and the prison roles are public; the time of death is not given. Left out on purpose: how the body was found and who found it, the hanging and the suicide note, the cell locks, the cleaning shift, everyone's movements, and all secrets and enmities with the victim.",
+ "scene_facts": "Johnny did his afternoon bathroom cleaning shift and was then in his single cell 1602 for the night; the cells are closed with padlocks hung on the outside of the doors. At dawn guard Steven, doing the morning wake-up round, saw him through the door window hanging from a strip of torn bedsheet with his back to the door, and the body was cold. A note in his handwriting said he was ending his life and named John to take his place. The examiner found, beneath the bedsheet mark, a second, thinner and deeper ligature mark on the neck, and placed death during the night.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Johnny die?",
+  "When was Johnny killed?"
+ ]
 }

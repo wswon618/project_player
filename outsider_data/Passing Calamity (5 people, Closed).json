@@ -36,5 +36,10 @@
   "Where was Yankong killed?",
   "When was Yankong killed?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Passing Calamity (5 people, Closed)/json). The death happened in public at morning prayers, so its place and time are given; left out on purpose: how he collapsed, the cause of death, the temple's money dealings, the July 26 dinner, everyone's movements that morning, and all private relationships with the victim."
+ "provenance": "Written by hand from the five original character scripts (english/Passing Calamity (5 people, Closed)/json). The death happened in public at morning prayers, so its place and time are given; left out on purpose: how he collapsed, the cause of death, the temple's money dealings, the July 26 dinner, everyone's movements that morning, and all private relationships with the victim.",
+ "scene_facts": "Abbot Yankong was seen by everyone in the prayer hall, apparently well, when the 5 AM morning prayers began on August 3. A short while after he began leading the chant with the wooden fish and prayer beads, his voice stopped, he convulsed, his face turned purple, he foamed at the mouth and collapsed, and he was not breathing when people reached him. The body had a fresh dog bite on one hand and no other wounds. Toxicology found cyanide.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Yankong die?",
+  "When was Yankong killed?"
+ ]
 }

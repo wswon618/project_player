@@ -59,5 +59,12 @@
   "What is the relationship between Shen Cheng and Lin Yang?",
   "What is the relationship between Chen Jingwen and Gu Yu?"
  ],
- "provenance": "Written by hand from the seven original character scripts (english/Unfinished Love (open to 7 people)/json); the two death places are included because everyone at the party knew them. Left out on purpose: causes of death, the state of the bodies, who found Lin Weiren, times of death, everyone's movements during the party, Lin Xi's memory loss, the hospital incident of 15 years ago, and every hidden identity or relationship."
+ "provenance": "Written by hand from the seven original character scripts (english/Unfinished Love (open to 7 people)/json); the two death places are included because everyone at the party knew them. Left out on purpose: causes of death, the state of the bodies, who found Lin Weiren, times of death, everyone's movements during the party, Lin Xi's memory loss, the hospital incident of 15 years ago, and every hidden identity or relationship.",
+ "scene_facts": "Lin Weiren, who was not on the guest list, was found dead in the study of the Lin manor at about 22:00, just after a brief power cut at the engagement party; butler Shen Cheng ran into the hall to report it and the guests went to the study together. He had a knife in his chest and showed no sign of a struggle. The study had been turned upside down and the safe stood open. The examiner places death well before the discovery, between about 18:30 and 21:30. Gu Minghe, Gu Qing and Gu Yu's father, had been found on the morning of June 21st in his office in the Gu Medical Device building, stabbed in the chest; the office looked robbed and the building's surveillance recordings were missing; death was placed on the night of June 20th.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Father Gu Minghe die?",
+  "How did Gu Minghe die?",
+  "How did Lin Weiren die?",
+  "How did Lin Weiren's father die?"
+ ]
 }

@@ -36,5 +36,10 @@
  "gm_questions_answered_by_brief": [
   "Where was Hai Bei killed?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Peace Hotel (5 people, Closed)/json). The room is public; the exact time of death is a key clue, so only 'the night of October 4th' is given. Left out on purpose: cause of death, the state of the body, who found him, everyone's movements that evening, the antique trade, the Jiang-Hai rivalry, Hu Gui's parentage, the affair and all other secrets."
+ "provenance": "Written by hand from the five original character scripts (english/Peace Hotel (5 people, Closed)/json). The room is public; the exact time of death is a key clue, so only 'the night of October 4th' is given. Left out on purpose: cause of death, the state of the body, who found him, everyone's movements that evening, the antique trade, the Jiang-Hai rivalry, Hu Gui's parentage, the affair and all other secrets.",
+ "scene_facts": "Hai Bei was last seen alive at about 21:00 on October 4th, when his concubine Bai Xiaomei left suite 1203. At about 21:50 Bai Xiaomei, brought up to the room by a bartender, opened the bedroom door and screamed; Hai Bei lay on the bedroom floor in a large pool of blood. He had several stab wounds to the chest from a small, narrow blade, and no weapon was found in the suite. The living room was tidy; on the table stood a full glass of red wine, untouched, which was later found to contain poison. The examiner places death between about 21:00 and 21:50.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Hai Bei die?",
+  "When was Hai Bei killed?"
+ ]
 }

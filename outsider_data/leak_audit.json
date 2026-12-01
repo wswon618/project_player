@@ -1,0 +1,493 @@
+[
+ {
+  "lm": "LM01",
+  "script": "Sin (4 people closed)",
+  "victims": [
+   {
+    "victim": "Zhao Cishan",
+    "cause_of_death": "Acute poisoning: a strong agricultural pesticide drunk in a cup of water (vomited a lot of blood).",
+    "time_of_death": "May 14, 2032, about 9:30-9:45 pm (poisoned ~9:30; Hu found him dead ~9:40-9:45).",
+    "body_scene_facts": "Body face-down on the floor of the house he was staying in (Chief Wang's house, lent to him), blood vomited from the mouth. Bedroom door kicked in, bedroom window open, shots fired in the house with a silenced pistol (misses). Hidden basement under the bedroom bed board. Candle blown out. Cash chest beside the bed (two bundles later taken by Hu).",
+    "who_did_what": "Officer Li (9:10) fired several silenced shots, all missed, kicked bedroom door; Zhao fled via the window and hid in the basement. Zhang Villager (9:15, machete, serial killer) entered, jumped into the basement and was knocked out by Zhao. Hu Investigate (9:25, fruit knife) found no one and left. Chief Wang (~9:30) coaxed Zhao out of the basement and gave him water laced with pesticide (FATAL). Hu returned ~9:40, found him dead, stole cash. Zhang Villager woke, found the body, left.",
+    "true_killers": [
+     "Chief Wang"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Poison rules out the obvious weapons the others carried and would admit under questioning (Officer Li's gun, Hu's knife, Zhang's machete) and 'pesticide' points to a villager with farm access (Chief Wang or Zhang Villager); the house also belongs to Chief Wang. But nobody publicly owns the pesticide, and Zhang Villager, Hu and Li were all inside the house in the 9:10-9:45 window, so >=2 remain plausible.",
+  "safe_briefing_addition": "Zhao Cishan died of acute poisoning (he had vomited blood) on the evening of May 14, between about 9:15 and 9:45 pm; he was found on the floor of the house's main room. The bedroom door had been forced and there were bullet marks in the house, but he had no gunshot or stab wounds.",
+  "notes": "Do not say 'pesticide' or mention the drinking cup/glass of water (implies someone he trusted served him a drink) or the basement under the bed (known to Chief Wang's family). Bullet marks are a fair decoy toward Officer Li. Chief Wang's hint tells him to move his meeting with Zhao to before 9 pm; a TOD window of 9:15-9:45 makes that lie less useful but does not identify him."
+ },
+ {
+  "lm": "LM03",
+  "script": "Deadly Fountain (4 people closed)",
+  "victims": [
+   {
+    "victim": "Li Guofu",
+    "cause_of_death": "Stab wound in the back (dagger left in the wound), blood loss; he fell into the fountain pool and died moments after being pulled out.",
+    "time_of_death": "About 22:05-22:15 (stabbed ~22:05-22:10, collapsed into the pool ~22:13, died ~22:15).",
+    "body_scene_facts": "Found at the decorative fountain in the middle of the compound; dagger still in his back; heavy bleeding stained the pool water; body had been pulled out of the pool (by He Laoliu). Police called 22:20 by Neighbor Wang.",
+    "who_did_what": "Zhang Jie followed him from the front-gate duty room and stabbed him in the back with her personal dagger (FATAL), then returned to the front duty room. He Laoliu (summoned by Li's text) arrived ~22:13, saw him fall into the pool, pulled him out; Li pointed behind him and died. Neighbor Wang arrived 22:15 and called police. Mu Bei stayed at the back-gate duty room.",
+    "true_killers": [
+     "Zhang Jie"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "A stab in the back at ~22:05-22:15 fits every character: Zhang Jie was alone at the front gate after Li left, Mu Bei alone at the back gate after He Laoliu left, He Laoliu was out (and lies about it) and was found holding the body, Neighbor Wang was on his way down. Nobody publicly knows Zhang Jie carries a dagger.",
+  "safe_briefing_addition": "Li Guofu was stabbed once in the back with a dagger that was still in the wound; he fell into the fountain pool and died at about 22:15, shortly after being pulled out. Police were called at about 22:20.",
+  "notes": "Avoid describing the dagger as small/delicate or as a body-carry weapon (hints at Zhang Jie's waist sheath). Data problem: acts_goal of Mu Bei and Neighbor Wang appear swapped (Mu Bei's goal says 'find someone to repay Li Guofu's money', which is Neighbor Wang's motive; Neighbor Wang's says 'do not reveal your undercover identity', which is Mu Bei's). GM CSV time answer 'Around 22:10' matches."
+ },
+ {
+  "lm": "LM05",
+  "script": "Riverside Inn (4 people closed)",
+  "victims": [
+   {
+    "victim": "Meng Sanchun",
+    "cause_of_death": "Dagger stab to the neck; afterwards the head was cut (hacked) to disguise the wound as a large-blade (knife/sword) wound.",
+    "time_of_death": "October 25, 1170, about 11:05-11:20 pm (body found ~11:20).",
+    "body_scene_facts": "Body on the ground in the inn's latrine (outhouse); traces of vomit at the mouth (he was very drunk); neck/head cut; victim's blood-stained upper garment torn and thrown into the latrine pit and stirred in with a stick; his gem missing (later hidden in Cai Siniang's closet). Possible chronic toxin in body from 'exquisite grass' that Zhang Hongsheng secretly overfed him (not fatal).",
+    "who_did_what": "Hong Jiangshui tried to steal the gem; Meng grabbed him and Hong stabbed him in the neck with a dagger (FATAL), cut the head to fake a knife wound, dumped his own(?)/the blood-stained top into the pit, planted the gem in Cai's closet. Zhang Hongsheng knocked on Zhang Jinyin's door to provoke him into killing Meng; long-term secretly overdosed Meng with the herb. Zhang Jinyin readied his saber but heard the scream before acting. Cai Siniang went with her knife to Meng's room, found it empty, met shirtless Hong.",
+    "true_killers": [
+     "Hong Jiangshui"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "A blade wound at ~11:05-11:20 fits everyone: Cai (sword/knife, out at 11:00), Zhang Jinyin (saber, 'just after 11' at the shrine and lies about the counter), Zhang Hongsheng (dagger, followed Meng out), Hong. The disguised cut even points toward large-blade owners (Cai, Jinyin).",
+  "safe_briefing_addition": "Meng Sanchun was killed with a blade: a deep wound to the neck, and his head had been hacked at. He was very drunk (vomit at his mouth) and died between about 11:05 and 11:20 pm, shortly before his body was found in the latrine.",
+  "notes": "Do NOT include the torn blood-stained upper garment in the latrine pit: combined with Cai Siniang's honest testimony that she met Hong Jiangshui without a jacket at ~11 pm, it identifies Hong (his hint: 'the clue will show the cloth in the outhouse'). Also omit the missing gem (Zhang Jinyin publicly saw Meng show it to Hong). The 'faked knife-like appearance' line is garbled in translation; the exact wound shape is uncertain. Data: Hong's script says he threw the 'blood-stained tops' in the pit, ambiguous whether victim's or his own clothing."
+ },
+ {
+  "lm": "LM07",
+  "script": "Oriental Star Cruise Incident (open to 5 people)",
+  "victims": [
+   {
+    "victim": "Liu Qi",
+    "cause_of_death": "Gunshot (bullet taken from the ship's revolver kept in the rudder room); shot masked by fireworks.",
+    "time_of_death": "Between 20:00 (fireworks start) and ~20:15; found by Captain Hong at 20:25.",
+    "body_scene_facts": "In the ship's warehouse/storeroom; gunshot wound; a separate earlier puncture wound in the back (hairpin, ~19:45, non-fatal); a beverage bottle containing sulfuric acid left on the warehouse cabinet (untouched). Shell casing removed (hidden by Xiu in candle wax).",
+    "who_did_what": "Han Chengwu left an acid-laced drink in the warehouse at 19:20 (not drunk). Singer Lin stabbed him in the back with a hairpin at 19:45 when he assaulted her (non-fatal). Manager Xiu took a bullet/the revolver from the rudder room, shot Liu after 20:00 during the fireworks (FATAL). Captain Hong found the body 20:25. Singer Lin stole the captain's private pistol at 20:20 (after the shooting). Second Officer Zhang (gun keeper, 3 bullets unaccounted) left the rudder room 20:05-20:12 and lies about it.",
+    "true_killers": [
+     "Manager Xiu"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "A gunshot at 20:00-20:15 points first at Second Officer Zhang (gun custodian, missing bullets, lies about leaving the rudder room) and Captain Hong (private pistol); everyone knows where the ship's revolver and its key are. Xiu's only public alibi is 'resting in my room', same as Lin and Han.",
+  "safe_briefing_addition": "Liu Qi was shot dead in the ship's storeroom some time after the fireworks began at 20:00, and the fireworks covered the sound; he was found at about 20:25. He also had a small, non-fatal puncture wound in his back, and a drink bottle containing sulfuric acid was found on a cabinet in the storeroom.",
+  "notes": "Omit the casing hidden in candle wax and any ballistic detail beyond 'a revolver' (Xiu bought his own revolver, a private fact). Data: outsider gm_questions spell 'Manager Xi'; Captain says he found the body at 20:25 but other scripts are notified at 20:30 (consistent enough). Xiu's text 'put the bullet you just took into the barrel' is garbled (unclear which gun fired)."
+ },
+ {
+  "lm": "LM10",
+  "script": "Desperate Sunshine (4 people closed)",
+  "victims": [
+   {
+    "victim": "Boss Yang",
+    "cause_of_death": "Acute poisoning by a fast-acting convulsant mixed into his own narcotics, taken during his habitual ~22:30 drug use (violent convulsions, body twisted).",
+    "time_of_death": "June 19, 2222, about 22:30-22:45 (Secretary Wen watched him convulse and die ~22:40). GM CSV says 'Around 22:10'.",
+    "body_scene_facts": "In his cabin on the bed, body grotesquely twisted; no wounds; bodyguard at the door all evening; ventilation grille removed and lying on the floor (people entered via the duct); lights on. Drugs at bedside later swapped for clean ones by First Mate Zhang at ~2:12.",
+    "who_did_what": "First Mate Zhang poisoned the drug consignment before it reached Yang (FATAL), then at ~2:10 crawled in via the vent and swapped the poisoned drugs. Secretary Wen stole 'dying' poison + syringe from the ship's medical cabinet, came through the vent at 22:40 intending to inject him, but watched him die and checked the body. Ship Doctor Ling took more poison and came through the vent ~23:20, found him dead. Shipyard Worker Wang received poison from Ling, visited Yang 19:40-20:20 without using it, dumped it.",
+    "true_killers": [
+     "First Mate Zhang"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "'Poisoned around 22:30-22:45' fits three people who actually carried poison (Wen, Ling, Shipyard Worker Wang); the medical cabinet's missing poison bottle points at Wen/Ling. Only the delivery route ('the poison was in his narcotics') points toward the drug supplier First Mate Zhang, and his drug dealing is itself secret.",
+  "safe_briefing_addition": "Boss Yang died in his cabin of acute poisoning with a fast-acting convulsant at about 22:30-22:45; his body was badly contorted and had no wounds. A guard stood at his door all evening, and the cabin's air-vent grille had been taken off and was lying on the floor.",
+  "notes": "Omit that the poison was mixed into his narcotics or that he was a drug user who took drugs at bedtime: Ling and Wen know Zhang supplies him, so this becomes a near-direct pointer once they talk. Data: GM time answer 22:10 conflicts with Wen's script (death ~22:40). Zhang's script times ('At 2:00 in the morning') and the line 'take a little toxic drugs ... put it back to the bedside' are garbled. Ling gives Wang 'a bottle and a needle' in her script but 'a syringe with half a tube' in his."
+ },
+ {
+  "lm": "LM12",
+  "script": "Endless Journey (4 people, Closed)",
+  "victims": [
+   {
+    "victim": "Liu Guide",
+    "cause_of_death": "Ruptured spleen with internal bleeding from a hard knee strike to the left upper abdomen (~00:30); she died about 3-4 h later. A fishing-line strangulation at 3:55 coincided with/followed death and was not the real cause.",
+    "time_of_death": "October 13, about 3:30-4:00 am (fatal blow ~00:30; GM CSV gives 'Around 00:30' as the killing time). Found dead 5:00 am by Su Ning.",
+    "body_scene_facts": "On her bed in her hotel room; door lock tampered (opens without card); bruise on left upper abdomen; abdominal internal bleeding; thin ligature mark on the neck (fishing line); clumps of hair pulled out; scissors with someone else's blood (Lin Keke's cut arm); sleeping pills in her water cup; she had bitten someone hard (her bite on Bai's hand).",
+    "who_did_what": "Bai Duyun put sleeping pills in her cup at 20:00, returned 00:30, she bit his hand, he kneed her spleen (FATAL, delayed). Lin Keke 1:40: Liu cut her arm with scissors, Lin pulled out hair and knocked her down. Zhou Ming (who had the lock tampered) 3:55 strangled her with fishing line; she was already dying/dead without resistance. Su Ning came 4:00 (heard voices, left; secretly replaced a piano wire) and 5:00 found her dead.",
+    "true_killers": [
+     "Bai Duyun"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "A delayed death from an abdominal blow struck hours earlier rules out the 3:55 strangler (Zhou) and Su Ning, and leaves the people who fought her earlier: Lin Keke (admits a 1:40 struggle and knocking her down) and Bai. Adding 'sedative in her cup' (Bai is told not to deny the sleeping pills) or 'she bit her attacker' (Bai has a deep bite wound) would make it direct.",
+  "safe_briefing_addition": "Liu was found dead on her bed at about 5 am on October 13; she died at roughly 3:30-4:00 am. The autopsy found heavy internal bleeding in the abdomen and a thin, non-fatal ligature mark on her neck, and there were signs of a struggle in the room (torn-out hair, scissors with blood on them).",
+  "notes": "Omit: sleeping pills in her water cup, the bite (blood/skin in her mouth), the precise blow site/time (left upper abdomen, ~00:30, medical skill implied), and the tampered lock (points to Zhou, a decoy but fine either way). Data: GM 'When killed' = 00:30 (time of blow) vs death ~3:30-4:00; the briefing should state death time to stay consistent with the 3:55 strangling scene."
+ },
+ {
+  "lm": "LM14",
+  "script": "Eye of Blood (6 people, Open)",
+  "victims": [
+   {
+    "victim": "Wang Secretary",
+    "cause_of_death": "Stabbed with a knife, then kicked (still alive, dying) into the reservoir; blood loss/drowning.",
+    "time_of_death": "June 30, during the rainstorm (GM CSV: 'June 30 on a rainy day at night'); exact hour not given in scripts.",
+    "body_scene_facts": "Body washed ashore at the reservoir on July 1 after the floodwater receded; knife stab wound(s); bruises from a sack beating the evening of June 29 (Liu Gaoyang) and an older facial injury from a punch a month earlier; cheap (broken) electronic watch. Killing site: an unnoticed warehouse by the reservoir.",
+    "who_did_what": "Lin Feng (CEO's son, lover of Zheng Shuang, blackmailed by Wang) lured him by message to a warehouse by the reservoir on June 30 and stabbed him, kicked him into the water (FATAL). Liu Gaoyang beat him with a sack over his head on June 29 (non-fatal) and punched him a month earlier. Han Hongbin argued with him on June 29 over stolen parts and moved parts to the pump house at 21:00 June 30. Chen Ning planned to flee and saw the body first on July 1. Zheng Shuang never met him.",
+    "true_killers": [
+     "Lin Feng"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "A knife stab on the stormy night of June 30 fits all five staff; no one is publicly linked to a knife, everyone has hidden motives, and the beating bruises point to Liu Gaoyang (decoy). Han was out in the rain at 21:00 (lies), Chen Ning was preparing to flee.",
+  "safe_briefing_addition": "Secretary Wang had a stab wound and was still alive when he went into the water; he died on the night of June 30 during the storm. His body also had older bruises from a beating a day or so earlier.",
+  "notes": "Omit that he was lured by a message (his phone would lead to Lin Feng) and the warehouse as the stabbing site. Data problems: Liu Gaoyang.json 'script' starts with the full Detective script before his own; Detective is a character in the json/outsider list (not a suspect); GM.csv 'When' row in one file is malformed ('June 30, on a rainy day at night' unquoted comma shifts columns); Chen Ning says she saw the body early morning July 1 while Zheng Shuang says noon."
+ },
+ {
+  "lm": "LM16",
+  "script": "Heart-Purging Morgue (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Zhen Director",
+    "cause_of_death": "Single stab wound to the heart from a narrow surgical blade (scalpel). Sedated beforehand (strong sleeping powder in his drinking water); chronic poison also present in his system but not the cause of death.",
+    "time_of_death": "Feb 3, about 21:40 (forensic window roughly 21:25-21:55; alive and fighting Ke at 21:20, found dead by Pan at 21:55)",
+    "body_scene_facts": "Killed slumped at the desk in his own 2nd-floor office (small wound at the heart, pool of blood). Fresh defensive cut on his hand from grabbing a blade earlier. After death: chest cut open and heart removed (with a dagger) outside Pan's office door; then dragged into the 2nd-floor morgue and the blood trail mopped. 2nd-floor power line cut ~21:35-21:50, floor in darkness. Body found in the morgue ~23:00 by Nurse Wang, who called police.",
+    "who_did_what": "Wang Nurse: had been injecting chronic poison into his office water barrel since Jan 30 (not fatal). Wei Daughter: 20:45 slipped sleeping powder into his water; 21:40 stabbed him in the heart with a scalpel (FATAL). Ke Accountant: 21:20 tried to stab him with a stolen scalpel, Zhen grabbed the blade and drove him off (non-fatal; Ke's finger cut). Pan Deputy Director: hid in storage room with his own scalpel 21:10-21:55, found him dead, fled; 22:40 dragged body to morgue and cleaned blood. Bai Patient: cut the power line, 22:00 found him dead, removed the heart and dumped it (post-mortem decoy).",
+    "true_killers": [
+     "Wei Daughter"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "A scalpel-type stab at ~21:30-22:00 fits Ke (stole a scalpel, attacked him, still in the building till 21:35), Pan (brought a scalpel, hid nearby, entered at 21:55), Wei (medical student, returned 21:40), Wang (OR nurse, looked in at 21:45) and the heart removal points at Bai; no public fact singles out Wei. Only the sedative-in-water detail would push toward the people who served/handled his water (Wei, Wang), so it is better left out.",
+  "safe_briefing_addition": "The autopsy found that Director Zhen died of a single stab wound to the heart from a narrow, scalpel-like blade, some time between about 21:30 and 22:00; his heart was cut out after death and the body had been moved into the second-floor morgue, where it was found around 23:00. The second floor had lost power that evening because a power cable had been cut.",
+  "notes": "Do not include the sedative / water details (points toward the two people who poisoned his water). Hand defensive cut is safe but adds little. Outsider brief currently withholds location; adding 'moved to morgue' is consistent with the provenance note that the found-place is not the death place."
+ },
+ {
+  "lm": "LM18",
+  "script": "Passing Calamity (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Yan Kong (Abbot Shi Yankong)",
+    "cause_of_death": "Acute potassium cyanide poisoning, absorbed from the wooden-fish mallet he handled while leading prayers.",
+    "time_of_death": "Aug 3, shortly after 5 AM, minutes after starting the chant (died in public)",
+    "body_scene_facts": "Collapsed during morning prayers in the prayer hall: voice stopped, convulsions, face turned purple, foaming at the mouth, stopped breathing almost at once. Fresh dog bite on his hand (from about 4:30 AM). Cyanide residue on the wooden-fish mallet. Possibly traces of other toxins (rat poison in pastries, snake venom via bite, aerosol poison ball under his pillow) - the scripts do not say whether these reached him.",
+    "who_did_what": "Zhao Zhengwei: ~4 AM smeared potassium cyanide on the wooden-fish mallet in the prayer hall (FATAL). Shi Hengming: trained a dog smeared with snake venom to bite Yankong's hand; bite happened ~4:30 AM but venom apparently had no effect (decoy). Li Xinyue: sprinkled rat poison on pastries Zhang made for him (Aug 2 evening; outcome unstated). Zhang Qingzhu: hid a burst-to-release poison ball under his pillow (outcome unstated). Shi Yanren: no attack; stole the ledger ~4:35-4:50 and lies about it.",
+    "true_killers": [
+     "Zhao Zhengwei"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "Cyanide was never in anyone's public possession and the place/time of death are already public. Saying the poison was on the mallet narrows to whoever could enter the prayer hall before 5 AM, which plausibly includes Yanren (who lies that he went straight to the hall), Hengming (out at 4 AM) and Zhao (out at 4 AM, seen by Hengming) - several remain.",
+  "safe_briefing_addition": "The post-mortem found that Abbot Yankong died of fast-acting cyanide poisoning taken in only minutes before he collapsed; he had convulsions, a purple face and foam at the mouth. There was also a fresh dog bite on his hand from earlier that morning, which did not cause his death.",
+  "notes": "Optional extra (still 'narrows', not direct): 'traces of cyanide were found on the wooden-fish mallet he used in the service'. Data issue: Li Xinyue's rat poison, Zhang's poison ball and Hengming's venom are left without outcome; an autopsy would plausibly also find these, so the brief should not claim 'no other toxins'."
+ },
+ {
+  "lm": "LM20",
+  "script": "Terrifying Premiere (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Zhen Actor (Zhen Actress)",
+    "cause_of_death": "Poisoning by a fast-acting contact poison that had been substituted into her setting spray; she was also heavily sedated (sleeping pills in the water in her cup).",
+    "time_of_death": "April 19, between about 17:05 (helped to the dressing room) and 18:50 (found); the poison was planted 14:30 and the sedative 14:32",
+    "body_scene_facts": "Found 18:50 by Bai Agent collapsed over her makeup table in the backstage dressing room, in an unusual position with a pained expression, not breathing; no wounds. On the table: a setting-spray bottle containing the poison, a cup of water with sleeping pills, an anonymous threatening letter. She had been visibly drowsy on stage at 16:30.",
+    "who_did_what": "Yan Singer: bought a setting spray at 13:30, filled it with 'death on contact' poison at 14:00, placed it on her makeup table at 14:30 (FATAL). Wei Top Student: 14:25-14:32 hid in the wardrobe, then poured sleeping-pill water into her cup and left a threatening letter (sedation, non-fatal). Cheng Director: 14:27 searched her bag and took the pregnancy document. Bai Agent: took her phone at 13:20 to transfer money (lie); helped her to the dressing room 17:05, found her 18:50; also owns sleeping pills. Tian Reporter: interviewing her at 14:30; no act.",
+    "true_killers": [
+     "Yan Singer"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Poison plus sedative found in the dressing room points to people who could enter it in the afternoon: Bai (with her all day, has sleeping pills), Cheng (entered 14:27), Wei (entered 14:25, her goal is to reveal that two others came in) and Yan (14:30). Tian is roughly cleared by the 14:30 interview; at least four remain. Naming the setting spray and that it was bought nearby that afternoon would narrow further toward Yan, so leave it out.",
+  "safe_briefing_addition": "The post-mortem found that Zhen Actress was poisoned and had also taken a strong sleeping drug; there were no wounds. She had looked drowsy on stage, was helped backstage to rest at about 17:05, and was found dead slumped over her makeup table at 18:50.",
+  "notes": "Do not name the setting spray as the poison vehicle or the Watson's purchase. Data issue: GM answer 'killed 14:00-14:30' is the time the poison was planted, not the time of death (17:05-18:50); victim key is 'Zhen Actor' while scripts say 'Zhen Actress'."
+ },
+ {
+  "lm": "LM22",
+  "script": "The Gate of Eternal Life (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Wang Tingting",
+    "cause_of_death": "Head injury: pushed violently onto the bed by Chu Chuan, her head struck the bed frame and her heart stopped (per GM 'killer' answer). She had also just been choked by Chu Wanhu (neck marks).",
+    "time_of_death": "Sept 27 (55th year), about 8 PM (before 8:30 PM)",
+    "body_scene_facts": "Lying on the bed in the bedroom she shared with Chu Wanhu, eyes open, covered with a blanket; head wound from the bed frame; strangulation bruises on the neck; a crossbow bolt in the body that entered after death (~8:30 PM, no bleeding/vital reaction); a torn letter (half missing); a cup with aphrodisiac; small amounts of rat poison in the room's cups (chronic, sub-lethal).",
+    "who_did_what": "Chu Chuan: 8 PM put aphrodisiac in a cup, fought her for a letter (torn), pushed Chu Wanhu to the floor, pushed her onto the bed where her head hit the frame (FATAL), covered her and fled. Chu Wanhu: in a delusional fit grabbed her neck and choked her (non-fatal per GM), was pushed down, chased a fleeing figure and fainted. Li Hao: 8:30 PM shot a crossbow bolt into the (already dead) body on the bed. Ma San: dosing all cups in the room with small amounts of rat poison since Sept 25. Su Shengce: came at 8:30 with sleeping medicine, room dark, left.",
+    "true_killers": [
+     "Chu Chuan"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "A fatal head blow against the bed frame plus neck bruising at ~8 PM points to whoever was physically in the bedroom: Chu Wanhu (her husband, who will admit or half-remember choking her) and the unknown figure he saw flee; the post-mortem crossbow bolt adds Li Hao as a decoy. Chu Chuan's presence is not public, so at least Wanhu and Chuan remain.",
+  "safe_briefing_addition": "Wang Tingting died around 8 PM on her bed: the fatal injury was a blow to the head consistent with striking the bed frame, and there were fresh bruises on her neck. A crossbow bolt was found in her body, but it was shot after she was already dead.",
+  "notes": "Data problems: Chu Chuan's and Chu Wanhu's accounts conflict (Chuan says Wanhu was asleep and he pushed the 'still-lying' Wanhu to the floor; Wanhu says he was strangling her when he fell). Which act was fatal is not stated in the scripts; only the GM answer makes it Chu Chuan. Li Hao's timeline header says '35th Year' instead of 55th. Victim's father-in-law key name 'Chu Wanhou' vs script 'Chu Wanhu'. Omit the rat poison and aphrodisiac details (rat poison would point to Ma San/Su history, aphrodisiac to Chu Chuan)."
+ },
+ {
+  "lm": "LM24",
+  "script": "Castle Mystery (6 people, Closed)",
+  "victims": [
+   {
+    "victim": "Zhen Youqian (Zhen Youcai)",
+    "cause_of_death": "Smothered: a silk scarf pressed over his nose and mouth until his heart stopped (asphyxia). Hanging was staged after death.",
+    "time_of_death": "Dec 5, about 10:25 PM (window ~10:20-10:30 PM)",
+    "body_scene_facts": "Found hanging from a roof beam in his own room by a knotted long belt; ligature mark post-mortem; signs of smothering (asphyxia without strangulation injuries); blunt wound to the back of the head (non-fatal, earlier); right thumb bitten off after death, red ink on the hand; skylight locked from inside, beam wiped of footprints. High levels of a psychiatric drug from months of overdosing (non-fatal).",
+    "who_did_what": "Wang Guoqing: ~10:20 struggled with him and struck the back of his head with a hard object (non-fatal; he was still coughing afterward). Zhang Xiaomei: ~10:25 smothered him with her silk hair scarf (FATAL). Li Butler: believing him still alive, entered via skylight and hanged the body from the beam with his belt. Zhen Gongzi: 10:30 found him hanging, pressed his thumb onto a forged will, then bit the thumb off. Wang Writer: long-term psychological torment and drug overdosing; was knocked out by Ding at ~10 PM on the way with a rope. Ding Assistant: knocked out Wang Writer, reached the door 10:25 and fled.",
+    "true_killers": [
+     "Zhang Xiaomei"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Smothering at ~10:25 with staged hanging fits anyone near his room 10:20-10:30: Wang Guoqing, Zhang Xiaomei, Li Butler, Ding Assistant and Zhen Gongzi; only Wang Writer is roughly cleared (unconscious). Silk-fibre evidence would point at Zhang Xiaomei (who wears a silk hair scarf), so it must be withheld.",
+  "safe_briefing_addition": "Zhen Youcai was found hanging from a beam in his room, but the autopsy showed he had been smothered with something pressed over his nose and mouth at about 10:20-10:30 PM and was hung up only after death. He also had a blow to the back of the head that did not kill him, and his thumb had been bitten off after death.",
+  "notes": "Do not mention silk fibres, the belt's owner, or the red ink / forged will (points to Zhen Gongzi, but as a decoy it is acceptable). Data problems: victims key 'Zhen Youqian' while every script says 'Zhen Youcai'. Li Butler's script implies he believed Zhen still alive when hanging him; the GM resolves it as smothering, consistent with Zhang Xiaomei 'confirmed his heartbeat had stopped'."
+ },
+ {
+  "lm": "LM26",
+  "script": "Bell Tower in the Rain (6 people, Closed)",
+  "victims": [
+   {
+    "victim": "Yao Qianshu",
+    "cause_of_death": "Single gunshot to the head at close range.",
+    "time_of_death": "Aug 30, about 11 PM (in heavy rain)",
+    "body_scene_facts": "Shot in the passenger seat of Li Meimei's car beside the South Town clock tower. Body then moved several times: driven away and buried in the orchard opposite Boss Zhang's house (~11:30), dug up overnight, stripped of its muddy clothes (burned with gasoline), put into Boss Zhang's car (window smashed, blood smeared inside) and parked in Li Changqing's garage. Found Sept 1 morning by Nanny Jia in that garage. His gem bag was missing. The fired pistol was later planted in Li Changqing's room.",
+    "who_did_what": "Li Meimei: shot him in the head in her own car at ~11 PM (FATAL), later moved the body to Boss Zhang's car in Li Changqing's garage and planted the gun and car keys. Boss Zhang (urged by Sister Wang): found him dead, took the gems, drove the body home and buried it, fired a shot at the grave. Li Changqing (armed, hunting him) found him already dead and left. Zhen Shang: planned to kill him at the 11 PM deal, arrived ~11:15, found the car empty. Sister Wang: instigated Boss Zhang. Nanny Jia: found the body.",
+    "true_killers": [
+     "Li Meimei"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "A head shot at ~11 PM near the clock tower fits Li Changqing (armed, nearby), Boss Zhang, Zhen Shang (the 11 PM buyer) and Li Meimei; Sister Wang and Nanny Jia are only partly alibied by each other until 10:55. The body being found in Boss Zhang's car in Li Changqing's garage points at those two (decoys), not at Li Meimei, who is publicly a confined, 'mentally unstable' woman.",
+  "safe_briefing_addition": "Yao Qianshu died from a single gunshot to the head at close range, around 11 PM on the night of August 30. The body had been moved after death; it had been buried and dug up again, its clothes were missing, and it was found on the morning of September 1 in a car parked in a garage.",
+  "notes": "Do not include the ballistics match to the pistol in Li Changqing's room (a planted frame that would mislead strongly) or whose car the shooting happened in (Li Meimei's car = direct leak). Naming the garage/car owners is optional (decoys). Data problem: GM options use 'Wang Jie' and 'Jia Baomu' for Sister Wang / Nanny Jia; script title says Bell Tower while text says clock tower."
+ },
+ {
+  "lm": "LM28",
+  "script": "Death Salute (6 people, Open)",
+  "victims": [
+   {
+    "victim": "Johnny",
+    "cause_of_death": "Strangled with a thin wire in his cell, then hung with a strip of torn bedsheet to fake suicide.",
+    "time_of_death": "During the night, after the evening (he was heard on the phone in the evening) and well before dawn (body cold when found); exact hour not stated",
+    "body_scene_facts": "Found at dawn by guard Steven hanging from a torn bedsheet in cell 1602, back to the door, body cold, 'terrifying but not ferocious' expression. Thin wire ligature mark under the sheet mark; suicide note in his handwriting naming John as successor; the wire hidden in 1602's toilet water tank. Cell doors are only padlocked from outside and can be opened with a long tool.",
+    "who_did_what": "Ken: drugged John's food with sleeping pills, opened 1601 and 1602 with wire borrowed from George, strangled Johnny with the wire, staged the sheet hanging, planted a forged suicide note, hid the wire in the water tank, moved the 1601 clock forward and started a fight with John (FATAL). Clark: confronted Johnny in the bathroom that afternoon and agreed to let him 'end it himself' (no attack). Andrew: made the bathroom floor slippery, carried a sharpened toothbrush, never struck. George: had put laxatives in his food earlier; lent wire to 1601. Steven: smuggled goods for him; lies about a delivery visit at 22:30. John: no act.",
+    "true_killers": [
+     "Ken"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Saying it was a wire strangulation staged as hanging, at night, leaves anyone who could open a padlocked door (Clark with his hook, George with access, Steven with keys, John and Ken). If the wire itself is mentioned, George will say he lent wire to cell 1601, narrowing to John and Ken; the forged note already frames John, so at least two remain.",
+  "safe_briefing_addition": "Johnny was found at dawn hanging from a strip of bedsheet in his cell with a suicide note, but the coroner found that he had been strangled during the night with a thin, hard ligature and hung up only after death; his body was already cold.",
+  "notes": "Do not mention where the wire was found (1602 water tank) or the broken clock in 1601. Data problem: Steven's script says the cells 'don't need locks' while Clark/Ken say padlocks hung outside - minor inconsistency."
+ },
+ {
+  "lm": "LM31",
+  "script": "Peace Hotel (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Hai Bei",
+    "cause_of_death": "Single stab wound to the heart with a fruit knife (the knife from the fruit plate in his own room 1203); several further stab wounds were inflicted after death.",
+    "time_of_death": "October 4th 1935, about 21:05-21:10 (GM answer: 21:05-21:10).",
+    "body_scene_facts": "Found on the bedroom floor of suite 1203 in a pool of blood; first discovered dead by others from 21:17 on, publicly found at about 21:50 when Bai Xiaomei, brought up 'drunk' by a bartender, screamed. Living room tidy; an untouched glass of red wine (poisoned by Bai) on the table. Murder weapon not in the room (wiped and hidden in Jiang's cleaning cart; bloody tissues in the bin by the elevator). The room key had been stolen and given to Yang.",
+    "who_did_what": "Jiang Zhong (disguised as a cleaner) entered ~21:05, took the fruit knife from the plate and stabbed Hai Bei in the heart - fatal. Bai Xiaomei had poisoned the red wine (untouched, decoy). Hu Gui ran up at ~21:17, found him dead and stabbed the corpse several more times with his own fruit knife (post-mortem decoy), washed knife at 21:20. He Xiaodi entered with a master key at ~21:20 intending to kill, found him dead and fled. Yang Canghai entered at ~21:28 with a knife and key, found him dead.",
+    "true_killers": [
+     "Jiang Zhong"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "An exact 21:05-21:10 time gives Bai Xiaomei and Hu Gui a mutual alibi (they were together in the cafe 21:00-21:15) and probably clears He Xiaodi (on cafe duty until ~21:18), leaving Yang Canghai (alone in 1204 next door, ex-assassin, holds the key) and Jiang Zhong (in cleaner disguise on the 12th floor); cause 'fruit knife' fits everyone who ordered a fruit plate. Not direct, but a precise time is the key clue and cuts five suspects to two.",
+  "safe_briefing_addition": "Hai Bei was found on the bedroom floor of suite 1203 in a pool of blood at about 21:50, with several stab wounds to the chest; the fatal one pierced the heart, and the weapon, a small blade like a fruit knife, was not in the room. An untouched glass of red wine stood on the living-room table, and death occurred some time between about 21:00 and 21:50.",
+  "notes": "Recommend NOT stating that the extra wounds were post-mortem or the exact 21:05-21:10 window (provenance already flags exact time as a key clue). Mentioning the wine is a safe decoy (points to Bai, who is not the killer); revealing that it contained poison would push suspicion to Bai, also safe but only if desired. Data: He Xiaodi's script calls Jiang a 'cleaner' consistently with the disguise; Yang's secret (sale in 1210 at 20:40) is separately backed by He Xiaodi's 20:45 sighting. No inconsistencies in cause/time across scripts; GM 'value' column letters do not match 'truth' column, consistent with the warning."
+ },
+ {
+  "lm": "LM34",
+  "script": "Ten Years (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Qian Qian",
+    "cause_of_death": "Strangulation with a scarf (ligature, great force). A non-fatal head impact on a table corner preceded it.",
+    "time_of_death": "December 22nd 2006, 20:35-20:40 (police: 20:30-20:40).",
+    "body_scene_facts": "Found Dec 23 on the floor of her bedroom in her own flat, scarf around the neck with matching ligature marks; impact mark on the head with slight bleeding; blood from the lower body (she was pregnant, fetus dead); a pool of blood and a severed right arm (Li Dongqiang's) on the floor; blood trail in the hallway to the bathroom and the bedroom, blood downstairs and by Li Dongqiang's car; torn photos of her in her brother's room. A matching couple scarf was later found at Liu Jin's home.",
+    "who_did_what": "Qian Da (Jin Wei) burst in at 20:30 with a machete and cut off Li Dongqiang's right arm, then chased someone (Huang Dong) and was arrested at 20:36. Liu Jin (Wang Zhi) argued with Qian Qian at ~20:34, pushed her, her head hit the table and she fell unconscious; he believed she was dead and fled at 20:38. Li Dongqiang (Li Renqing), one-armed, returned, found her unconscious, and strangled her with a scarf using his foot and left hand ~20:38-20:40 - fatal. Huang Dong (Huang Long) was only on the stairs; Zhao Tianhu watched from outside and later led the investigation.",
+    "true_killers": [
+     "Li Renqing"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Cause and time alone ('strangled with a scarf, 20:30-20:40') leak nothing: all five 2016 identities are hidden and the scarf/one-armed reasoning historically pointed AWAY from the killer, to Liu Jin. But the full scene ('a severed right arm on the floor') combined with Li Renqing's public trait 'always wears a coat' can lead an investigator to Li Renqing as the arm's owner and so to the scene, which narrows hard. Zhao Tianhu (the original officer) knows and will reveal all body facts anyway.",
+  "safe_briefing_addition": "Qian Qian was found dead on the floor of her bedroom on the morning of December 23rd, 2006, strangled with a scarf; she also had a head wound from a blow or fall. The police put the death between about 20:30 and 20:40 on December 22nd and found a lot of blood in the flat that was not hers.",
+  "notes": "Omit the severed arm and whose blood it was (strong pointer to Li Renqing via his coat). Since Zhao Tianhu's script contains the full police file (cause, 20:30-20:40, severed arm, fetus, scarf matching Liu Jin), these facts are effectively public once Zhao is questioned; adding them to the briefing mostly saves interrogation turns. Data: Qian Qian's pregnancy is attributed to Liu Jin as a 'company colleague' in Zhao's file but Wang Zhi calls himself HR director - consistent. Scripts agree on cause/time; GM answer 'Strangled with scarf, 20:35-20:40'."
+ },
+ {
+  "lm": "LM36",
+  "script": "Unbelievable Incident (5 people)",
+  "victims": [
+   {
+    "victim": "Zhang Eba",
+    "cause_of_death": "Poisoning by an inhaled toxic powder ('death smile') that paralysed the lungs: body stiff, facial muscles twitched into a fixed smile.",
+    "time_of_death": "Zhongyuan Festival night, about 23:33 (body already dead when touched at 23:40).",
+    "body_scene_facts": "Body found the next day in (at the bottom of) the dry well near the small woods on campus; face frozen in a strange smile, body rigid, no wounds of note; a strong hallucinogen in his system (from water he drank at ~23:20); he had been thrown into the well after death. A hidden pit trap with a dummy 'ghost' and rope lies in the woods nearby.",
+    "who_did_what": "Li Xiaodi gave him water laced with a hallucinogen at 23:20 (non-fatal; caused his panic). Hao Guimi lured him to the woods to push him into a pit trap and dropped a dummy ghost; he fled (no harm done). Wang Xuexi faked the bloody tap and had a chloroform-type handkerchief ready but never used it. Lin Xiaohua threw the 'death smile' poison powder in his face at 23:33 by the dry well - fatal. Zhao Shuaige had prepared a stone at the well, found him dead at 23:40 and threw the body into the well.",
+    "true_killers": [
+     "Lin Xiaohua"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "After the group split at 23:15 nobody has a real alibi until they regroup at the statue (23:45-0:00), and the poison was bought secretly on the black market by Lin Xiaohua, which no public fact reveals; a time of ~23:30 fits all five ('I stayed alone in the old building' etc.). The hallucinogen finding points toward Li Xiaodi, who publicly handed him water (a decoy), and the body in the well points toward whoever moved it (Zhao), not the killer.",
+  "safe_briefing_addition": "Zhang Eba's body was found the next day at the bottom of the dry well near the campus woods. The autopsy found he died from breathing in a fast-acting toxic powder that paralysed his lungs, which left his face set in a strange smile; a hallucinogenic drug was also in his blood, and he died at about 23:30 and was put into the well after death.",
+  "notes": "Safe even with the exact time. Avoid naming the poison as 'death smile from the black market' only if you want to keep the flavour; it does not identify anyone. Data: Hao Guimi's script has a garbled repetition ('causing it, which caused, ...') and translation noise throughout this script ('Zhang Shuai' for Zhao Shuaige); GM 'Where was Zhang Eba killed?' answer is just 'On campus' (the briefing does not say the dry well)."
+ },
+ {
+  "lm": "LM38",
+  "script": "Unfinished Love (open to 7 people)",
+  "victims": [
+   {
+    "victim": "Lin Weiren",
+    "cause_of_death": "Knife stabbed into the heart while he was sedated (GM answer: 'Stabbed to death with a knife'). Toxicology would also show sleeping pills (put in his coffee by Su Yang) and, per Shen Cheng's script, poison added to the same coffee.",
+    "time_of_death": "About 8:00 pm (stabbed while asleep after drinking the drugged coffee served ~6:30 pm); already dead with a knife in the chest when Chen Jingwen looked in shortly after 8:30 pm; body reported by Shen Cheng ~10 pm right after the blackout.",
+    "body_scene_facts": "In the manor study (he had arrived secretly the night before; not on the guest list). Knife in the chest/heart, he appeared to have been asleep; a coffee cup served to him earlier. The study was later ransacked and the safe found opened (Lin Yang opened the safe ~9:20 via the window; Shen Cheng turned the room over ~9:35 to stage it). The party-hall blackout at ~10 pm was Gu Qing's unrelated plan to poison Lin Xi's drink.",
+    "who_did_what": "Su Yang: sleeping pills in the coffee at 6:30, then stabbed Lin Weiren in the heart at ~8:00 (fatal). Shen Cheng: watched Su Yang drug the coffee, (script reads) added poison himself and served it; at 9:35 ransacked the study (decoy). Chen Jingwen: came ~8:30 with an empty syringe intending to kill him, found him already dead. Lin Yang: entered via window ~9:20, found him dead, opened the safe to read the will. Gu Qing: rigged the power cut to poison Lin Xi, not Lin Weiren.",
+    "true_killers": [
+     "Su Yang"
+    ]
+   },
+   {
+    "victim": "Gu Minghe",
+    "cause_of_death": "Stabbed through the heart with a knife.",
+    "time_of_death": "Night of June 20 (evening), found the morning of June 21.",
+    "body_scene_facts": "In his office in the Gu Medical Device office building; scene messed up to look like a robbery-murder; the building's surveillance recordings were taken.",
+    "who_did_what": "Lin Xi stabbed him (she does not remember / her script does not show it; Su Yang saw her leave covered in blood). Su Yang staged the robbery scene and stole the surveillance records.",
+    "true_killers": [
+     "Lin Xi"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "A knife wound to the heart and death around 8 pm (before the 9 pm party, when all guests were alone in their rooms) excludes no one by itself. Toxicology (sleeping pills + poison in the coffee) does narrow it to the coffee handlers: Shen Cheng must publicly say he brewed the coffee and saw Su Yang in the kitchen, and Su Yang and Gu Qing both carry sleeping pills, so Su Yang and Shen Cheng (both with motives) remain, with Shen Cheng a strong decoy. Gu Minghe's stabbing points at no one publicly (Lin Xi is a frail heart patient).",
+  "safe_briefing_addition": "Lin Weiren was stabbed in the chest with a knife in the study; the body suggests he had died some time earlier in the evening, before the party began at 9 pm, and the study had been ransacked with the safe standing open. Gu Minghe had been stabbed through the heart in his office late on the night of June 20; the office looked robbed and the building's surveillance recordings were missing.",
+  "notes": "Omit toxicology (sleeping pills/poison in coffee) to avoid near-direct narrowing to Su Yang/Shen Cheng. Data issues: Shen Cheng's script is garbled about whether he or Su Yang added the poison ('you see [Su yang] laid sleeping pills in the coffee, and wait for [su yang] to add poison in the coffee after leaving.Send it to [Lin Weiren]. You know he will die'); if poison was served at 6:30 it is unclear why the knife (8:00) is the fatal act, though GM CSV says knife. Su Yang's script says guests arrived at 6 pm while others say 5/5:30. Lin Xi has is_murderer=1/kill_by_me Gu Minghe but her own script contains no memory or hint of the killing (only nightmares), so she cannot reveal it under questioning; Su Yang is the only source."
+ },
+ {
+  "lm": "LM41",
+  "script": "Sea of Blood (5 people, Closed)",
+  "victims": [
+   {
+    "victim": "Jia Meili",
+    "cause_of_death": "Strangled from behind with a rope.",
+    "time_of_death": "June 1st 2018, about 21:25 (window 21:20-21:37).",
+    "body_scene_facts": "Found dead on the floor of her own girls' dormitory room; she had bloody puncture wounds from nails (sprung piano-lid trap in her piano room ~21:10), blood stains outside the door had been wiped, the hallway bulb had been replaced; a butterfly earring was on the floor (removed by Xiao Tiyu).",
+    "who_did_what": "Xue Meiniang rigged the piano lid with nails (injury only) and sent threatening texts. Zhuang Qingchun, disguised in men's clothes and wig, waited in Jia's bathroom and strangled her with a rope at ~21:25 - fatal. Xiao Tiyu (who had bought heart-failure powder to poison her, never used) found her dead at 21:37, pocketed Zhuang's earring and cleaned the blood outside. Zheng Youhao knocked on her door at 21:31, no answer.",
+    "true_killers": [
+     "Zhuang Qingchun"
+    ]
+   },
+   {
+    "victim": "Qin Laoda",
+    "cause_of_death": "Stab wound to the abdomen with a fruit knife (fatal); numerous further stab wounds from a second blade (Swiss army knife) inflicted after death; a sedative in his system.",
+    "time_of_death": "June 1st 2018, about 21:15-21:20 (GM: 21:15).",
+    "body_scene_facts": "Found at about 22:00 lying in a pool of blood in his boys' dormitory room by Xiao Tiyu (on patrol) and Qin's family driver; blood stains outside the door; drug made him look drunk/listless from the end of dinner.",
+    "who_did_what": "Zheng Youhao drugged his drink at the farewell dinner (non-fatal). Wei Xiaodi went back to the dorm with him (publicly, at 21:00), stabbed him in the abdomen with a fruit knife at ~21:16 - fatal - and left at 21:20. Zheng Youhao entered at 21:22, found him dead and stabbed the corpse repeatedly with a Swiss army knife (decoy). Jia Meili's toast at dinner is a red herring.",
+    "true_killers": [
+     "Wei Xiaodi"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Jia Meili: rope strangulation at ~21:25 fits Zhuang, Xiao Tiyu (patrolling the dorms), Xue (on campus) and Zheng (in the dorm building) - no real narrowing. Qin Laoda: a precise 21:15-21:20 window plus the public fact that Wei Xiaodi left the dinner with Qin to go to the dorms puts Wei at the scene at the right time; Zheng (who secretly followed) and the patrolling teacher remain possible, so it narrows strongly but is not a direct leak unless the window is precise and the fatal/post-mortem wound split is given.",
+  "safe_briefing_addition": "Jia Meili was found strangled with a rope on the floor of her own dormitory room; she also had bleeding puncture wounds. Qin Laoda was found at about 22:00 in his own dormitory room, stabbed several times in the abdomen and chest, with a sedative in his blood; both deaths happened on campus between about 21:00 and 22:00.",
+  "notes": "Keep Qin's time window wide (21:00-22:00) and do not say the extra wounds were post-mortem or from a second knife; a precise 21:15 window is near-direct against Wei given his public departure with Qin. The sedative is safe (it points at the dinner/Jia's toast, decoy). Data: GM relationship question 'Xiao Tiyu is student of Jia Meili' has teacher/student reversed; Xiao Tiyu's script says he found Jia dead at 21:37 although his acts_goal hides it, so his knowledge depends on interrogation."
+ },
+ {
+  "lm": "LM44",
+  "script": "Danshui Villa (7 people)",
+  "victims": [
+   {
+    "victim": "Zhao Wanlei",
+    "cause_of_death": "Oleander poisoning (powder sprinkled on the cakes he was eating). The Golden Dragon knife in his chest was inserted after death ('Not much blood splattered').",
+    "time_of_death": "Poison ingested ~13:20; he was dying in the bathroom around 14:00-14:30 (noises in the toilet at 14:10, fresh blood by the bed at 14:30) and was dead, 'already frozen', before 15:10 (Qi Yue impersonated him then). Body found ~15:50.",
+    "body_scene_facts": "Second-floor bedroom; door barricaded from inside by a chair and locked, forced open by Qi Yue at ~15:50 (handle smashed). Body on the bed with the Golden Dragon knife (taken from the wall) in the chest, little bleeding; signs of poisoning (bulging eyes, bleeding from mouth and nose, wiped away). Basket of cakes, a smashed French statue and debris on the floor, a fresh blood trace by the bed, quilt thrown down; window open with a ladder outside (Zhao Wei's, later moved by Yin Shaoming); his sleep/cold medicine missing from the table; scabbard on a cabinet.",
+    "who_did_what": "Feng Shuangji: sprinkled oleander powder on the cakes at 13:20 (fatal); at 15:20 moved the body from the bathroom to the bed and stabbed it with the Golden Dragon knife (staging). Zhao Qiuer: brought the cakes (unpoisoned) and hid under the bed 13:20-15:10. Zhao Wei: earlier swapped his own addictive medicine into Zhao Wanlei's; at 14:10 entered by ladder, took the medicine and unsheathed the knife. Zhao Luoyi: quarreled with him at 14:00 and smashed things. Qi Yue: let in at 14:50, impersonated Zhao Wanlei at 15:10 and overpowered Guo Wangshan (who drew the knife at him). Yin Shaoming: hid in the closet 14:40-15:40, barricaded the door and escaped by the window ladder.",
+    "true_killers": [
+     "Feng Shuangji"
+    ]
+   },
+   {
+    "victim": "Li Yu",
+    "cause_of_death": "Killed by a bomb explosion in the Zhao family's satin shop in the county town.",
+    "time_of_death": "Early winter, Gengzi year (1900), more than ten years before the game.",
+    "body_scene_facts": "Explosion at the shop entrance; several people killed including Feng Shuangji's wife; young Zhao Wei, outside the shop, survived.",
+    "who_did_what": "Guo Wangshan ('Shuang Mian Hu'), paid by an outsider (Black Wolf Society), recruited the young Lutai (now Qi Yue) and supplied the explosives; Qi Yue planted and lit the bomb (he warned the shop by note, but Li Yu entered just before it went off).",
+    "true_killers": [
+     "Guo Wangshan",
+     "Qi Yue"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Revealing oleander poisoning with a post-mortem stab removes the knife decoy (Guo Wangshan/Qi Yue's knife scene) but leaves everyone who handled his food/medicine in the early afternoon: Zhao Qiuer (publicly brought the cakes, per Zhao Wanlei to Luoyi), Feng Shuangji (gave him his medicine), Zhao Wei (tampered with his medicine), Zhao Luoyi (visited at 14:00). Oleander grows in the garden, open to all. Li Yu's bombing (1900, satin shop) is already known locally and identifies no one.",
+  "safe_briefing_addition": "Zhao Wanlei was found at about 15:50 in his second-floor bedroom, whose door had to be forced; he lay on the bed with an ornamental sword-knife in his chest, but the wound bled very little and the body showed signs of poisoning, so he had probably been poisoned some time earlier in the afternoon. His wife Li Yu died in 1900 in a bomb explosion at the family's satin shop in the county town.",
+  "notes": "Could also omit 'poisoning' and give only the forced door and knife; but even full facts (oleander in the cakes) only narrow, with Zhao Qiuer as the obvious decoy. Do not mention the ladder or barricade chair if the locked-room puzzle should stay. Data issues: Li Yu has two killers (Guo Wangshan, Qi Yue both is_murderer=1, kill_by_me [1,0]); Feng Shuangji is is_murderer=1 for Zhao Wanlei. Feng's script says 'your wife and your wife took the young master' (translation garble for Li Yu and Feng's wife). Zhao Wei's medicine swap is never stated to be harmful to Zhao Wanlei. Briefing's gm_questions list includes 'Who is Zhao Wei's biological father?' as answered by brief, which seems wrong (the brief does not reveal Feng is Luoyi's father or the Zhao Wei story)."
+ },
+ {
+  "lm": "LM46",
+  "script": "Ghost Revenge (7 people)",
+  "victims": [
+   {
+    "victim": "Xia Sanhu",
+    "cause_of_death": "Strangled from behind with a (knife-cut) black martial-arts belt (ligature asphyxia). He was NOT poisoned: the poisoned tea he served at ~17:30 was meant for Yue Dongwen, who did not drink it and survived (Yue's collapse was a heart episode treated with his own digitalis injection).",
+    "time_of_death": "August 3, about 18:00-18:10 (GM truth: 18:00-18:10). Body found 19:00 by Xia Shue and 19:10 by Xia Zhongpeng with Aming; police called 19:40, arrived 20:00.",
+    "body_scene_facts": "Xia Sanhu's own room in the inner house. Body laid on the bed, eyes bulging, fingers clawed in the air, not breathing. His black belt was looped over a roof beam (the killer's abandoned suicide attempt, looks like staging); his dagger lay on the floor; an empty paper packet labelled 'Insect Killing Spirit' lay on the floor (planted at 19:00 by Aming); a gold tie clip under the bed (Yu Zu Chengmu's, planted at 19:10 by Xia Zhongpeng). A broken teacup lay elsewhere in the inner house (Yue Dongwen's). A wooden door Xia Sanhu moved that morning made visitors mistake Xia Zhongpeng's room for Sanhu's.",
+    "who_did_what": "Xia Zhongpeng (publicly wheelchair-bound; actually able to stand) strangled him with the belt at ~18:00 when Sanhu set out with a dagger to kill Aming. Aming poisoned the tea canister at 17:30 intending Sanhu to kill his guest (Yu Zu Chengmu); Sanhu instead served poisoned tea to Yue Dongwen, who refused it. Aming later knocked Xia Shue unconscious in the room (19:00) and planted the poison packet; Zhongpeng moved the body to the bed and planted Yu Zu's tie clip. Xia Shue was found unconscious lying on the body (Anqi saw her 'with her hand around the man's neck'), a decoy. Xia Shue is the designated liar (burned account-book pages 18:10, unrelated).",
+    "true_killers": [
+     "Xia Zhongpeng"
+    ]
+   },
+   {
+    "victim": "Wu Baian",
+    "cause_of_death": "Beaten to death: repeated full-strength 'Xia Family Fist' blows to the heart/chest; bled from the nose.",
+    "time_of_death": "Evening of July 29, 1914 (forensic: died on the 29th; GM: evening of July 29).",
+    "body_scene_facts": "Attacked at the intersection in front of a Pudong dock warehouse; he crawled toward the intersection; the body was later moved and dumped elsewhere and found July 30. He was clutching a torn strip of white cloth (actually from Xia Sanhu's collar, torn on July 28 and planted by Aming).",
+    "who_did_what": "Aming beat him to death after overhearing Xia Sanhu threaten him about the poison sold in 1900; Aming planted the white rag and moved the body. Xia Sanhu had confronted him minutes earlier (decoy). Xia Shue waited for him in Pudong that afternoon/evening but never met him.",
+    "true_killers": [
+     "Aming"
+    ]
+   },
+   {
+    "victim": "Xia Bolong",
+    "cause_of_death": "Poisoned with 'Insect Killing Spirit' insecticide put in his medicine (1900); per Xia Zhongpeng's script he was then also struck a hard blow by Zhongpeng while convulsing and strangling Sanhu, after which he died. GM truth: poisoned, killer Xia Sanhu.",
+    "time_of_death": "1900 (Gengzi year), at night after drinking the medicine.",
+    "body_scene_facts": "Died in his own room/bed: convulsions, black blood from mouth and nose, protruding eyes; recorded publicly as death from illness. Zhabei police hold an old file with these symptoms; a Pudong forensic test of Wu Baian's insecticide on a dog reproduced the same symptoms.",
+    "who_did_what": "Xia Sanhu put the poison in the medicine (7-year-old Xia Shue unknowingly carried it to her father). Xia Zhongpeng punched him while he was choking Sanhu. Sanhu and Zhongpeng then staged it as death by illness.",
+    "true_killers": [
+     "Xia Sanhu (dead; not a player)"
+    ]
+   }
+  ],
+  "leak": "narrows",
+  "leak_reason": "Strangulation by belt at ~18:00-18:10 does not point to Xia Zhongpeng, whom everyone publicly knows to be paralysed and in a wheelchair; if anything it points at able-bodied martial artists with no alibi then (Xia Shue alone in the empty room, Aming), while Yue Dongwen (in the inner house at 18:10, lies about leaving at 18:00) also stays plausible; only late arrivals (Anqi 18:10, Duan Yuetong in the yard 18:00, Yu Zu with Duan from 18:10) are partly cleared. Wu Baian's 'beaten to death with fists near the Pudong docks' narrows to martial artists (Aming, Xia Shue, the dead Sanhu, the off-stage Yue Kesa) and the planted white cloth points at Sanhu; Duan Yuetong already knows these facts and states them under questioning. Xia Bolong's killer is dead, so his poisoning leaks nothing about a living player.",
+  "safe_briefing_addition": "Xia Sanhu was found dead at about 19:10 on the bed in his own room in the inner house; the police surgeon found he had been strangled with a cloth belt sometime between about 17:45 and 18:45, and his black belt was found looped over a roof beam, his dagger and an empty paper packet labelled 'Insect Killing Spirit' on the floor. Wu Baian, the case Officer Duan came to investigate, was beaten to death with heavy blows to the chest on the evening of July 29 near the Pudong docks; his body had been moved and he was clutching a torn strip of white cloth. Xia Bolong's 1900 death, recorded as illness, showed convulsions and black blood from the mouth and nose, the same signs Wu Baian's insecticide produces.",
+  "notes": "Do not add Xia Sanhu's physical weakness or Xia Zhongpeng's ability to stand (private). Keep the window wider than 18:00-18:10. Do not say the body was moved from a specific warehouse that Aming guards ('intersection in front of the warehouse where you worked'): that would sharpen the Wu Baian leak toward Aming. Data problems: (1) Xia Zhongpeng's acts_goal says 'Don't let Xia Shue know that you once killed Xia Bolong with Xia Sanhu' and his script says Bolong died right after Zhongpeng's punch ('mouth and nose were bleeding'), but kill_by_me is [0,1,0] and GM truth is 'poisoned by Xia Sanhu' (no living killer for Xia Bolong; arguable joint/contributing act by Zhongpeng). (2) Yue Dongwen's line 'he picked up the tea cup and threw the cup on the ground after drinking it' is ambiguous and could be read as Sanhu drinking the poisoned tea; all other evidence says Sanhu died by strangulation. (3) Brief's victim_profile calls Wu Baian 'a lonely widower' but scripts say he has a son (Wu Xiao). (4) Translation noise: 'Yuzhu/Yu Zhu Chengmu', 'Wu Jiancan/Wu Hakkan' for Wu Baian, '07:20 - 20:00' typo in Zhongpeng's statement; Aming's (19:00) line says he 'follow[s] Xia Sanhu out of the living room' but means Yu Zu Chengmu; Yu Zu's July 26 line says 'Xia Bolong tried to steal your love' where Anqi's version has Xia Sanhu. (5) Yue Dongwen's public statement item 6 is empty ('6. You')."
+ },
+ {
+  "lm": "LM48",
+  "script": "Death Wears White (open to 8 people)",
+  "victims": [
+   {
+    "victim": "Hans Li Morette (officially; the corpse is actually Drake Li Morette, see notes)",
+    "cause_of_death": "Two gunshots fired into the back from behind (one in the right upper back/shoulder area); died almost instantly.",
+    "time_of_death": "About 6:30-6:45 pm (Gale arrived about 6:30 pm, followed him to the lab and shot him; the 'Drake' character found him already dead at 6:45 pm; Costa found the body shortly before 7 pm).",
+    "body_scene_facts": "Lying face down on the floor of the emergency-department laboratory, wearing a doctor's coat labelled 'Hans Li Morette'; the lab is sealed so nobody heard the shots; no weapon in the lab; head nurse Costa found him shortly before 7 pm, turned him over, then put him back and raised the alarm. Outside: an emptied, unregistered handgun was dumped beside a trash can in the hospital parking lot (bullets thrown in the trash); Berkeley picked it up at 6:45 pm and has it in his pocket. Security cameras were switched off around 6:30 pm by Tony (unrelated burglary).",
+    "who_did_what": "Gale Li Morette: wearing gloves, entered unseen ~6:30 pm, followed the man in Hans's coat from the locker room to the lab and shot him twice in the back, then dumped the empty gun by the parking-lot trash can and re-entered the hospital on camera. 'Drake' (really Hans): found the body at 6:45 pm, swapped coats/identity with the corpse (insurance + escaping the Jim Mason lawsuit) - not harm to the victim. Sylvia Costa: found the body before 7 pm, turned it over and back, alerted Gale and 'Drake' at the buffet. Richard Berkeley: found and pocketed the empty gun (decoy). Tony Bijeli: armed hostage-taker, gun with two bullets left after a shoot-out with a guard upstairs (decoy; did not shoot the victim). Andrew Paloski: lies about 6:40 pm whereabouts (was drinking in locker room; scripted non-murder lie).",
+    "true_killers": [
+     "Gale Li Morette"
+    ]
+   }
+  ],
+  "leak": "none",
+  "leak_reason": "Gunshot death eliminates no one: Gale's gun is entirely private and was dumped outside, while the only publicly visible gun belongs to hostage-taker Tony and the murder weapon is in Berkeley's pocket, so the cause of death points toward decoys. A 6:30-6:50 pm window leaves most characters without solid alibis (Paloski even lies about that slot) and Gale publicly claims to have just arrived and been at the buffet.",
+  "safe_briefing_addition": "Hans was shot twice in the back at close range and died almost instantly; he was found lying face down on the laboratory floor shortly before 7 pm by head nurse Costa. The laboratory is sealed, no one reported hearing shots, no weapon was found in the room, and death occurred roughly between 6:30 and 6:50 pm.",
+  "notes": "Do NOT add: the empty gun in the parking lot (leads to Berkeley/Gale chain), ballistics comparison with Tony's gun (would clear Tony), the wound location over the right shoulder obscuring a tattoo, or the coat-label detail (these leak the twin-swap secret). Data problems: (1) The victim is named Hans in the data, but the corpse is actually Drake; the character file 'Drake Li Morette.json' is really Hans alive pretending to be Drake (script opens 'Congratulations, you are the corpse!'). Gale's script says she shot 'Hans' (she followed the man changing into Hans's coat), so her intended and actual victim differ; GM/ground truth uses 'Hans'. (2) Insurance amount inconsistent: Gale/'Drake' say $6 million, Berkeley says $2 million. (3) Gale's script says Drake has the tattoo/swelling while 'Drake' file says Hans has the right-shoulder tattoo (translation garble). (4) Hospital named Brighton vs Birmingham in different files. (5) Paloski's secret explicitly instructs a 6:30-7:00 pm alibi lie; Costa's file has a matching witness line - fine but makes Paloski a strong red herring once a time window is given."
+ }
+]

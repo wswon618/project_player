@@ -40,5 +40,10 @@
   "Where was Secretary Wang killed?",
   "When was Secretary Wang killed?"
  ],
- "provenance": "Written by hand from the six original character scripts (english/Eye of Blood (6 people, Open)/json), mostly from the story guide shared by all of them, and checked against the LM14/LM15 variants. Left out on purpose: cause of death, the state of the body, who found it, anyone's movements, Zheng Shuang's marriage, Lin Feng's real identity, the account and equipment problems, and every private relationship with the victim."
+ "provenance": "Written by hand from the six original character scripts (english/Eye of Blood (6 people, Open)/json), mostly from the story guide shared by all of them, and checked against the LM14/LM15 variants. Left out on purpose: cause of death, the state of the body, who found it, anyone's movements, Zheng Shuang's marriage, Lin Feng's real identity, the account and equipment problems, and every private relationship with the victim.",
+ "scene_facts": "Secretary Wang was last seen on June 30, the day of the rainstorm, when he went missing; his body was found washed ashore at the reservoir on July 1 after the floodwater receded. He had a stab wound to the body and showed signs of having been in the water. There were also bruises on his head and body from a beating, and an older injury to his face. The examiner placed death some time on June 30, most likely during the storm at night.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Secretary Wang die?",
+  "When was Secretary Wang killed?"
+ ]
 }

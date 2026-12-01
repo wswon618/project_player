@@ -62,5 +62,10 @@
   "What is the relationship between Gale Li Morette and Hans Li Morette?",
   "What is the relationship between Elaine Carter and Hans Li Morette?"
  ],
- "provenance": "Written by hand from the nine original character scripts (english/Death Wears White (open to 8 people)/json); the laboratory is named because everyone in the emergency department saw the body there. Left out on purpose: cause of death, the state of the body, who found it and when, the time of death, everyone's movements, why the brothers broke into the hospital, and every hidden identity (undercover police, twin swap, organ trafficking, faked miracles)."
+ "provenance": "Written by hand from the nine original character scripts (english/Death Wears White (open to 8 people)/json); the laboratory is named because everyone in the emergency department saw the body there. Left out on purpose: cause of death, the state of the body, who found it and when, the time of death, everyone's movements, why the brothers broke into the hospital, and every hidden identity (undercover police, twin swap, organ trafficking, faked miracles).",
+ "scene_facts": "Dr. Hans Li Morette was found shortly before 19:00 lying face down on the floor of the emergency department's laboratory by head nurse Sylvia Costa, who raised the alarm. He had two gunshot wounds in the back, fired from close range from behind, and had died almost at once. The laboratory is sealed and no one reported hearing shots; no weapon or cartridge cases were found in the room. The examiner places death between about 18:15 and 19:00.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Hans Li Morette die?",
+  "When was Hans Li Morette killed?"
+ ]
 }

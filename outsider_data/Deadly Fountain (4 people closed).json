@@ -31,5 +31,10 @@
  "gm_questions_answered_by_brief": [
   "Where was Li Guofu killed?"
  ],
- "provenance": "Written by hand from the four original character scripts (english/Deadly Fountain (4 people closed)/json), checked against the LM03/LM04 variants. Left out on purpose: cause of death, the state of the body, who found it, the exact time, the duty pairings and anyone's movements that night, the gambling debts, and every private relationship with the victim."
+ "provenance": "Written by hand from the four original character scripts (english/Deadly Fountain (4 people closed)/json), checked against the LM03/LM04 variants. Left out on purpose: cause of death, the state of the body, who found it, the exact time, the duty pairings and anyone's movements that night, the gambling debts, and every private relationship with the victim.",
+ "scene_facts": "Li Guofu was found at the fountain in the middle of the compound late in the evening, while the night shift was on duty; He Laoliu had pulled him out of the fountain pool and Neighbor Wang, who arrived moments later, called the police at about 22:20. He had a stab wound in the back with a dagger still in it, and his blood had stained the pool water. He was alive when pulled out but died within moments. The examiner placed the injury some time between about 21:45 and 22:20.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Li Guofu die?",
+  "When was Li Guofu killed?"
+ ]
 }

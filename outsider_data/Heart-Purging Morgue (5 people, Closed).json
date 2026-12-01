@@ -33,5 +33,10 @@
  ],
  "discovery": "On the night of February 3, 2018, Director Zhen was found dead inside Health Hospital, and the police were called.",
  "gm_questions_answered_by_brief": [],
- "provenance": "Written by hand from the five original character scripts (english/Heart-Purging Morgue (5 people, Closed)/json), checked against the LM16/LM17 variants. The place in the hospital where the body was found is left vague because it is not where he died; also left out: cause of death, the state of the body, who found it, the time, the power cut, anyone's movements, Dr. Jia's death, and every private relationship with the victim."
+ "provenance": "Written by hand from the five original character scripts (english/Heart-Purging Morgue (5 people, Closed)/json), checked against the LM16/LM17 variants. The place in the hospital where the body was found is left vague because it is not where he died; also left out: cause of death, the state of the body, who found it, the time, the power cut, anyone's movements, Dr. Jia's death, and every private relationship with the victim.",
+ "scene_facts": "Director Zhen was on night duty in his second-floor office on the evening of February 3. Shortly after 23:00 Nurse Wang reported finding his body inside the second-floor morgue. He had a single narrow stab wound to the chest; the chest had also been cut open and the heart was missing, and there was a fresh cut on one hand. A trail of blood along the second-floor corridor had been mopped up, and the second floor was without power because a cable in the separate power room behind the hospital had been cut. The examiner placed death between about 21:00 and 23:00.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Director Zhen die?",
+  "When was Director Zhen killed?"
+ ]
 }

@@ -40,5 +40,10 @@
   "What is the relationship between Singer Lin and Manager Xi?",
   "What is the relationship between Singer Lin and Zhang Erfu (Second Officer Zhang or Zhang the Second Mate)?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Oriental Star Cruise Incident (open to 5 people)/json), checked against the LM07-LM09 variants. Left out on purpose: cause of death, wounds, the time of death relative to the evening's fireworks, who found the body, anyone's movements, the ship's guns, the VVIP incident, and every private relationship with the victim."
+ "provenance": "Written by hand from the five original character scripts (english/Oriental Star Cruise Incident (open to 5 people)/json), checked against the LM07-LM09 variants. Left out on purpose: cause of death, wounds, the time of death relative to the evening's fireworks, who found the body, anyone's movements, the ship's guns, the VVIP incident, and every private relationship with the victim.",
+ "scene_facts": "Liu Qi was found dead in the ship's storeroom by Captain Hong at about 20:25, while the fireworks show on deck (which began at 20:00) was under way. He had a gunshot wound; he also had a small puncture wound in his back. A drink bottle containing sulfuric acid stood unopened on a cabinet in the storeroom. No one reported hearing a shot over the fireworks. The examiner placed death some time between about 19:30 and 20:25.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Liu Qi die?",
+  "When was Liu Qi killed?"
+ ]
 }

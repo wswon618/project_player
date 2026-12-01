@@ -35,5 +35,10 @@
  "gm_questions_answered_by_brief": [
   "What is the relationship between Zhang Eba and Lin Xiaohua?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Unbelievable Incident (5 people)/json). Left out on purpose: where and when Zhang Eba died, cause of death, the state of the body, who found him, everyone's movements after the group split up, and all private grudges against Zhang Eba."
+ "provenance": "Written by hand from the five original character scripts (english/Unbelievable Incident (5 people)/json). Left out on purpose: where and when Zhang Eba died, cause of death, the state of the body, who found him, everyone's movements after the group split up, and all private grudges against Zhang Eba.",
+ "scene_facts": "Zhang Eba was last seen alive by the group at about 23:20 in the music room of the old teaching building, shortly before he walked off with Hao Guimi; he never came to the principal's statue. His body was found the next day at the bottom of the dry well near the campus woods. He had no significant wounds; his body was rigid and his face was set in a strange fixed smile. The examiner found that he died from breathing in a fast-acting toxic powder that paralysed the lungs, that a strong hallucinogenic drug was also in his blood, and that he was already dead when he went into the well; death was placed between about 23:15 and midnight.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Zhang Eba die?",
+  "When was Zhang Eba killed?"
+ ]
 }

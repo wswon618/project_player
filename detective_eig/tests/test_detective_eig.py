@@ -1031,3 +1031,60 @@ def test_likelihood_floor_keeps_contradicted_hypothesis_alive():
     assert soft_bayes(belief, lik, {"A1": 1, "A2": 0})["posterior"]["H2"] == 0.0
     post = soft_bayes(belief, lik, {"A1": 1, "A2": 0}, floor=0.05)["posterior"]
     assert post["H2"] == pytest.approx(0.05 / 1.05)
+
+
+# ------------------------------------------------ structured (witness-perspective) hypotheses
+def _shyp(hid, killer, p):
+    return {"id": hid, "killers": [{"victim": "Zhao Cishan", "suspects": [killer] if killer else []}],
+            "timeline": [{"time": "21:30", "person": killer or "nobody", "event": "x"}],
+            "observations": [{"witness": "Officer Li", "would_have_seen": "y", "would_lie": False}],
+            "explanation": f"{killer} did it", "probability": p}
+
+
+def _spropose(hyps):
+    return {"action": "ASK", "hypotheses": hyps,
+            "candidates": [{"target": "Officer Li", "question": "Did you see Hu Investigate around 9:45 pm?"},
+                           {"target": "Chief Wang", "question": "Where were you at 9:30?"}]}
+
+
+def _spreds3(sep):
+    ats = _ask()["answer_types"]
+    pa = ({"H1": {"A1": 0.8, "A2": 0.1, "A3": 0.1}, "H2": {"A1": 0.1, "A2": 0.8, "A3": 0.1},
+           "H3": {"A1": 0.1, "A2": 0.8, "A3": 0.1}} if sep else
+          {h: {"A1": 0.4, "A2": 0.4, "A3": 0.2} for h in ("H1", "H2", "H3")})
+    return {"answer_types": ats, "predictions": [{"hypothesis_id": h, "answer_probabilities": p} for h, p in pa.items()]}
+
+
+def test_structured_hyps_require_coverage_and_carry_killers(tmp_path):
+    full = [_shyp("H1", "Hu Investigate", 0.5), _shyp("H2", "Wang", 0.3), _shyp("H3", "Officer Li", 0.2)]
+    partial = full[:2]
+    partial = [dict(h, probability=p) for h, p in zip(partial, (0.6, 0.4))]
+    be = _scripted([_spropose(partial), _spropose(full), _finish(suspects=("Chief Wang",))],
+                   predict=[_spreds3(True), _spreds3(False)])
+    be = _roles(be, {"judge:hyp_culprits": lambda u: (_ for _ in ()).throw(AssertionError("judge must not be called")),
+                     "detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    cfg = RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, finish_posterior="check")
+    s = Runner(load_case("LM01", "strategic"), cfg, be, str(tmp_path)).run()
+    assert s["llm_calls"]["detective_rewrite"] >= 1
+    turn_calls = [c for c in be.calls if c["role"] == "detective:turn"]
+    assert "every suspect must be named" in turn_calls[1]["user"]
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    hyps = rec["detective_update"]["hypotheses"]
+    assert {h["id"]: h["killers"][0]["suspects"] for h in hyps}["H2"] == ["Chief Wang"]  # canonicalised
+    assert all("timeline" in h and "observations" in h for h in hyps)
+    pc = json.loads((tmp_path / "finish.json").read_text())["posterior_check"]
+    assert pc["judge"]["source"] == "structured" and pc["victims"][0]["argmax"] == ["Hu Investigate"]
+    pred = [c["user"] for c in be.calls if c["role"] == "detective:predict"][0]
+    assert "would SAY" in pred
+    assert "Motive is not evidence" in turn_calls[0]["user"] and "specific time" in turn_calls[0]["user"]
+
+
+def test_structured_hyps_need_bayes_and_eig_select(tmp_path):
+    with pytest.raises(ValueError):
+        Runner(load_case("LM01", "strategic"), RunConfig(structured_hyps=True, bayes_update=True), _scripted([]),
+               str(tmp_path))
+
+
+def test_scene_facts_only_for_outsider_and_required():
+    with pytest.raises(ValueError):
+        load_case("LM01", "strategic", scene_facts=True)

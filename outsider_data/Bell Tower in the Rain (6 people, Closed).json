@@ -40,5 +40,10 @@
   "What is the relationship between Li Meimei and Jia Baomu?",
   "What is the relationship between Yao Qianshu and Wang Jie?"
  ],
- "provenance": "Written by hand from the six original character scripts (english/Bell Tower in the Rain (6 people, Closed)/json). The body was moved after death, so both the place and the time of death are key clues; only the date of discovery is given, not the place where the body was found or who found it. Left out on purpose: cause of death, the state of the body, the gem deal, everyone's movements on August 30, affairs, Li Meimei's past and all other secrets."
+ "provenance": "Written by hand from the six original character scripts (english/Bell Tower in the Rain (6 people, Closed)/json). The body was moved after death, so both the place and the time of death are key clues; only the date of discovery is given, not the place where the body was found or who found it. Left out on purpose: cause of death, the state of the body, the gem deal, everyone's movements on August 30, affairs, Li Meimei's past and all other secrets.",
+ "scene_facts": "Yao Qianshu left his home by car at about 10:40 PM on August 30, in heavy rain, and did not return. On the morning of September 1 Nanny Jia found his body in a car parked in Li Changqing's garage; the car belongs to Boss Zhang, its window was smashed and there was blood inside. He had a single gunshot wound to the head fired at close range. The body was unclothed and had soil on it, and the gem bag he was known to carry was not found. The examiner placed death on the night of August 30.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Yao Qianshu die?",
+  "When was Yao Qianshu killed?"
+ ]
 }

@@ -40,5 +40,10 @@
   "What is the relationship between Chu Wanhou and Ma San?",
   "Where was Wang Tingting killed?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/The Gate of Eternal Life (5 people, Closed)/json). The household roles (wife, son, steward, bodyguard, doctor) are public and answer some GM relationship questions; only the date is given, not the hour. Left out on purpose: cause of death, the state of the body, who found her, everyone's movements that evening, the forbidden area, Tang Yaoyao, Chu Chuan's parentage and all other secrets."
+ "provenance": "Written by hand from the five original character scripts (english/The Gate of Eternal Life (5 people, Closed)/json). The household roles (wife, son, steward, bodyguard, doctor) are public and answer some GM relationship questions; only the date is given, not the hour. Left out on purpose: cause of death, the state of the body, who found her, everyone's movements that evening, the forbidden area, Tang Yaoyao, Chu Chuan's parentage and all other secrets.",
+ "scene_facts": "Wang Tingting was last seen by the household around dinner on September 27 and was found dead later that night in the bedroom she shared with Chu Wanhu. She lay on the bed with her eyes open, covered by a blanket. She had a wound on the back of the head matching blood on the bed frame, bruises on her neck, and a crossbow bolt lodged in her body. The examiner placed death in the evening, between dinner and about 9 PM.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Wang Tingting die?",
+  "When was Wang Tingting killed?"
+ ]
 }

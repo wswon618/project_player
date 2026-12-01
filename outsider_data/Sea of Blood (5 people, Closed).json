@@ -39,5 +39,12 @@
   "What is the relationship between Jia Meili and Xue Meiniang?",
   "What is the relationship between Wei Xiaodi and Zheng Youhao?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Sea of Blood (5 people, Closed)/json). Left out on purpose: where in the school and exactly when each victim died, causes of death, the state of the bodies, who found them, everyone's movements after the dinner, and all secret relationships, family ties and grudges."
+ "provenance": "Written by hand from the five original character scripts (english/Sea of Blood (5 people, Closed)/json). Left out on purpose: where in the school and exactly when each victim died, causes of death, the state of the bodies, who found them, everyone's movements after the dinner, and all secret relationships, family ties and grudges.",
+ "scene_facts": "Jia Meili and Qin Laoda both left the class farewell dinner near the school at about 21:00. Qin Laoda was found at about 22:00 in his room in the boys' dormitory by Xiao Tiyu, the teacher on patrol, together with Qin's family driver: he lay in a large pool of blood with several stab wounds to the abdomen and body, there were blood stains outside the door, and a sedative was later found in his blood. Jia Meili was found later that night on the floor of her own room in the girls' dormitory: she had a rope ligature mark around her neck and several bleeding puncture wounds, and traces of blood outside her door had been wiped away. The examiner places both deaths on campus between about 21:00 and 22:00.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Jia Meili die?",
+  "How did Qin Laoda die?",
+  "When was Jia Meili killed?",
+  "When was Qin Laoda killed?"
+ ]
 }

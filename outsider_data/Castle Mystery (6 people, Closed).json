@@ -42,5 +42,10 @@
   "What is the relationship between Zhen Youcai and Wang Writer?",
   "What is the relationship between Zhen Gongzi and Wang Writer?"
  ],
- "provenance": "Written by hand from the six original character scripts (english/Castle Mystery (6 people, Closed)/json). The time of death is a key clue, so discovery is kept vague; the public household roles answer some GM relationship questions. Left out on purpose: cause of death, the state of the body, who found him and when, everyone's movements that night, the will, Zhang Xiaomei's parentage, the romance between guests, and all other secrets."
+ "provenance": "Written by hand from the six original character scripts (english/Castle Mystery (6 people, Closed)/json). The time of death is a key clue, so discovery is kept vague; the public household roles answer some GM relationship questions. Left out on purpose: cause of death, the state of the body, who found him and when, everyone's movements that night, the will, Zhang Xiaomei's parentage, the romance between guests, and all other secrets.",
+ "scene_facts": "Zhen Youcai was put to bed by the butler at about 10 PM on December 5 and was found dead in his room after that night. He was hanging from a roof beam by a long knotted belt; the skylight above was locked and there were no footprints on the beam. Besides the mark of the belt on his neck, the examiner noted signs of asphyxia with pressure marks around the nose and mouth, a blunt wound on the back of the head, and the thumb of one hand missing, bitten off, with red ink on the fingers. His blood showed a high level of the psychiatric medicine he had been taking. Death was placed between about 10 PM and midnight.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Zhen Youcai die?",
+  "When was Zhen Youcai killed?"
+ ]
 }

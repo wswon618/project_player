@@ -43,5 +43,19 @@
  ],
  "discovery": "On the evening of August 3, Xia Sanhu was found dead at the Xia Family Boxing Gym, and the police took everyone present to the station.",
  "gm_questions_answered_by_brief": [],
- "provenance": "Written by hand from the seven original character scripts (english/Ghost Revenge (7 people)/json). Left out on purpose: causes of death, the state of the bodies, who found Xia Sanhu and in which room, exact times, where Wu Baian died, the poison behind Xia Bolong's death, everyone's movements, and all hidden identities and family ties."
+ "provenance": "Written by hand from the seven original character scripts (english/Ghost Revenge (7 people)/json). Left out on purpose: causes of death, the state of the bodies, who found Xia Sanhu and in which room, exact times, where Wu Baian died, the poison behind Xia Bolong's death, everyone's movements, and all hidden identities and family ties.",
+ "scene_facts": "Xia Sanhu was last seen alive in the late afternoon of August 3rd in the inner house of the Xia boxing hall. At about 19:10 his brother Xia Zhongpeng and the disciple Aming found him on the bed in his own room, eyes bulging, fingers clawed, not breathing; Aming went to report it to Zhabei police at 19:40. He had ligature marks around the neck; his black belt hung looped over a roof beam, his dagger lay on the floor, an empty paper packet labelled 'Insect Killing Spirit' was seen on the floor, and a gold tie clip lay under the bed. The police surgeon places death between about 17:30 and 19:00. Wu Baian, a pharmacist for the Yue medicine company, was found dead in Pudong on July 30th, beaten to death with heavy blows to the chest on the 29th; his body had been dumped away from where he was beaten, and he was clutching a torn strip of white cloth; the night before, a passer-by had reported a white-haired old man bleeding from the nose at a Pudong intersection. Xia Bolong, the former head of the hall, died at home in 1900; it was recorded as death from illness, and an old Zhabei file notes convulsions, protruding eyes and black blood from the mouth and nose.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Big Brother Xia Bolong die?",
+  "How did Father Xia Bolong die?",
+  "How did Uncle Wu Baian die?",
+  "How did Uncle Xia Sanhu die?",
+  "How did Wu Baian die?",
+  "How did Xia Bolong die?",
+  "How did Xia Sanhu die?",
+  "When was Uncle Wu Baian killed?",
+  "When was Uncle Xia Sanhu killed?",
+  "When was Wu Baian killed?",
+  "When was Xia Sanhu killed?"
+ ]
 }

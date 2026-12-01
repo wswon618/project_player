@@ -35,5 +35,10 @@
  "gm_questions_answered_by_brief": [
   "Where was Qian Qian killed?"
  ],
- "provenance": "Written by hand from the five original character scripts (english/Ten Years (5 people, Closed)/json); only the 2016 public identities and the fact of the old death are given. Left out on purpose: everyone's real past identity, the exact date and time of death, cause of death, the state of the body, who kidnapped the group, and every relationship with Qian Qian."
+ "provenance": "Written by hand from the five original character scripts (english/Ten Years (5 people, Closed)/json); only the 2016 public identities and the fact of the old death are given. Left out on purpose: everyone's real past identity, the exact date and time of death, cause of death, the state of the body, who kidnapped the group, and every relationship with Qian Qian.",
+ "scene_facts": "Qian Qian was found dead on December 23rd, 2006, on the floor of her bedroom in the flat she shared with her brother, after a report to the police. A scarf was wrapped around her neck and the marks on her neck matched it and showed great force; she also had an impact wound on the head with slight bleeding, and blood had flowed from her lower body. She was pregnant and the fetus was dead. There was blood in the bedroom and in the hallway, and in her brother's room many photos of her had been torn up. The police put the death on the evening of December 22nd, between about 20:00 and 21:00.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Qian Qian die?",
+  "When was Qian Qian killed?"
+ ]
 }

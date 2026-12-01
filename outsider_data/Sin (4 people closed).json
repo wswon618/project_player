@@ -1,19 +1,41 @@
 {
  "script": "Sin (4 people closed)",
- "variants": ["LM01", "LM02"],
- "victims": ["Zhao Cishan"],
+ "variants": [
+  "LM01",
+  "LM02"
+ ],
+ "victims": [
+  "Zhao Cishan"
+ ],
  "setting": "A small, very poor village in the mountains outside the South City of Country A. It is cut off from the outside world: the villagers speak a dialect that outsiders do not understand, and only the village chief speaks Mandarin. There is no electricity.",
  "victim_profile": "Zhao Cishan, a businessman from outside who arrived in the village in April 2032, saying he wanted to invest in a factory there. He was staying in a house in the village and had announced that he would leave on May 15, 2032.",
  "characters": [
-  {"name": "Chief Wang", "public_role": "The village chief. The only person in the village who speaks Mandarin; he interprets between the villagers and outsiders."},
-  {"name": "Zhang Villager", "public_role": "A young man from the village who lives alone."},
-  {"name": "Officer Li", "public_role": "An outsider who has been staying in the village since February 2032."},
-  {"name": "Hu Investigate", "public_role": "A poverty-alleviation researcher from the city who has been staying in the village since February 2032."}
+  {
+   "name": "Chief Wang",
+   "public_role": "The village chief. The only person in the village who speaks Mandarin; he interprets between the villagers and outsiders."
+  },
+  {
+   "name": "Zhang Villager",
+   "public_role": "A young man from the village who lives alone."
+  },
+  {
+   "name": "Officer Li",
+   "public_role": "An outsider who has been staying in the village since February 2032."
+  },
+  {
+   "name": "Hu Investigate",
+   "public_role": "A poverty-alleviation researcher from the city who has been staying in the village since February 2032."
+  }
  ],
  "discovery": "On the night of May 14, 2032, Zhao Cishan was found dead inside the house where he was staying.",
  "gm_questions_answered_by_brief": [
   "Where was Zhao Cishan killed?",
   "When was Zhao Cishan killed?"
  ],
- "provenance": "Written by hand from the four original character scripts (english/Sin (4 people closed)/json). Only facts that every character could know are included. Left out on purpose: cause of death, the state of the body, who found the body and when, anyone's movements that night, and every relationship with the victim."
+ "provenance": "Written by hand from the four original character scripts (english/Sin (4 people closed)/json). Only facts that every character could know are included. Left out on purpose: cause of death, the state of the body, who found the body and when, anyone's movements that night, and every relationship with the victim.",
+ "scene_facts": "Zhao Cishan was found dead late on the night of May 14, 2032, lying face-down on the floor of the main room of the house where he was staying. There was a large amount of blood around his mouth from vomiting, and the body showed signs of poisoning; there were no stab or gunshot wounds. The bedroom door had been kicked open, the bedroom window was open, and there were bullet marks inside the house. A wooden chest of cash stood beside his bed. The examiner placed death some time on the evening of May 14, roughly between 21:00 and 22:30.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Zhao Cishan die?",
+  "When was Zhao Cishan killed?"
+ ]
 }

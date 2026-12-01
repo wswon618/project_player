@@ -62,5 +62,21 @@
   "What is the relationship between Qi Yue, the head nurse, and Feng Shuangji, the head nurse?",
   "What is the relationship between Shuang Mian Hu Guo Wangshan and Grandpa Zhao Wanlei?"
  ],
- "provenance": "Written by hand from the seven original character scripts (english/Danshui Villa (7 people)/json). The place of Zhao Wanlei's death is kept vague because the room and how it was opened are key clues. Left out on purpose: how and where exactly Zhao Wanlei died, who found him, how and where Li Yu died (the 1900 bombing), everyone's afternoon movements, and every hidden identity, past or parentage."
+ "provenance": "Written by hand from the seven original character scripts (english/Danshui Villa (7 people)/json). The place of Zhao Wanlei's death is kept vague because the room and how it was opened are key clues. Left out on purpose: how and where exactly Zhao Wanlei died, who found him, how and where Li Yu died (the 1900 bombing), everyone's afternoon movements, and every hidden identity, past or parentage.",
+ "scene_facts": "Zhao Wanlei was found at about 15:50 in his second-floor bedroom: his daughter Zhao Luoyi got no answer, the butler Feng Shuangji unlocked the door but it would not open, and Qi Yue smashed the handle and kicked it in, with Zhao Qiuer and Guo Wangshan present. He lay on the bed with the ornamental Golden Dragon knife from the wall in his chest; the wound had bled very little, his face was stiff, his eyes bulged, and there were traces of blood around his mouth and nose. A basket of cakes stood on the table, fragments of a smashed statue lay on the floor with a smear of fresh blood by the bed, the quilt was on the floor, the scabbard was on a cabinet and the window was open. The examiner found signs of poisoning and places death in the early-to-mid afternoon, roughly between 13:30 and 15:30. His wife Li Yu died in 1900, the Gengzi year, when a bomb exploded at the entrance of the family's satin shop in the county town, killing several people.",
+ "gm_questions_answered_by_scene_facts": [
+  "How did Li Yu die?",
+  "How did Li Yu, the Li family of Zhao, die?",
+  "How did Miss Li (Madam) die?",
+  "How did Mr. Zhao Wanlei die?",
+  "How did Yu Fei [Li Yu] die?",
+  "How did Zhao Wanlei die?",
+  "How did Zhao Wanlei, the father, die?",
+  "How did your wife die?",
+  "When was Li Yu killed?",
+  "When was Li Yu, the Li family of Zhaomen, killed?",
+  "When was Miss Li killed?",
+  "When was Yu Fei [Li Yu] killed?",
+  "When was your wife killed?"
+ ]
 }

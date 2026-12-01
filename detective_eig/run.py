@@ -61,6 +61,10 @@ def main() -> None:
     ap.add_argument("--expand_cap", type=float, default=0.2)
     ap.add_argument("--finish_posterior", choices=["off", "check", "force"], default="off",
                     help="with --bayes_update: check/force the FINISH accusation against the posterior")
+    ap.add_argument("--scene_facts", action="store_true",
+                    help="with --outsider_detective: add the leak-audited scene findings to the briefing")
+    ap.add_argument("--structured_hyps", action="store_true",
+                    help="with --bayes_update and --eig_select_k: witness-perspective hypotheses with killers per victim")
     ap.add_argument("--bayes_update", action="store_true",
                     help="carry hypotheses in code; after an exactly matched answer use the Bayes posterior")
     ap.add_argument("--suspect_probe", action="store_true",
@@ -71,7 +75,7 @@ def main() -> None:
     if a.variant not in DEV_VARIANTS and not a.allow_non_dev:
         raise SystemExit(f"{a.variant} is not a dev variant {DEV_VARIANTS}; validation runs are on hold (spec 16.4)")
 
-    case = load_case(a.variant, a.condition, outsider=a.outsider_detective)
+    case = load_case(a.variant, a.condition, outsider=a.outsider_detective, scene_facts=a.scene_facts)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     tag = ("_outsider" if a.outsider_detective else "") + (f"_disc{a.discussion_rounds}" if a.discussion_rounds else "")
     outdir = os.path.join(a.out_root, f"{a.variant}_{a.condition}{tag}_{stamp}")
@@ -82,13 +86,13 @@ def main() -> None:
                     discussion_rounds=a.discussion_rounds, max_tokens=a.max_tokens,
                     third_party_hint=a.third_party_hint, contradiction_check=a.contradiction_check,
                     suspect_probe=a.suspect_probe, eig_select_k=a.eig_select_k, bayes_update=a.bayes_update, soft_bayes=a.soft_bayes,
-                    expand_cap=a.expand_cap, finish_posterior=a.finish_posterior,
+                    expand_cap=a.expand_cap, finish_posterior=a.finish_posterior, structured_hyps=a.structured_hyps,
                     wellplay_samples=a.wellplay_samples)
     if a.api == "hf":
         cfg.model = a.hf_model
     with open(os.path.join(outdir, "case.json"), "w", encoding="utf-8") as f:
         json.dump({"variant": a.variant, "condition": a.condition, "detective": case.detective,
-                   "outsider_detective": a.outsider_detective,
+                   "outsider_detective": a.outsider_detective, "scene_facts": a.scene_facts,
                    "outsider_brief": case.outsider.acts[0] if case.outsider else None,
                    "npcs": case.npcs, "transform_log": case.transform_log, "config": asdict(cfg)},
                   f, ensure_ascii=False, indent=1)

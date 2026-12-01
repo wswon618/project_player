@@ -495,9 +495,9 @@ class Runner:
             missing = [v for v in self.det.victims if v not in seen]
             if missing:
                 errs.append(f"{where}[{hid}].killers: missing victim(s) {missing}")
-            for f in ("timeline", "observations"):
-                if not isinstance(h.get(f), list) or not h[f]:
-                    errs.append(f"{where}[{hid}].{f}: must be a non-empty list")
+            for f, n_min in (("timeline", 3), ("observations", 2)):
+                if not isinstance(h.get(f), list) or len(h[f]) < n_min:
+                    errs.append(f"{where}[{hid}].{f}: must list at least {n_min} entries")
         if coverage:
             absent = [n for n in self.npc_names if n not in named]
             if absent:

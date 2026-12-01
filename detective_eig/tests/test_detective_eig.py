@@ -1036,8 +1036,8 @@ def test_likelihood_floor_keeps_contradicted_hypothesis_alive():
 # ------------------------------------------------ structured (witness-perspective) hypotheses
 def _shyp(hid, killer, p):
     return {"id": hid, "killers": [{"victim": "Zhao Cishan", "suspects": [killer] if killer else []}],
-            "timeline": [{"time": "21:30", "person": killer or "nobody", "event": "x"}],
-            "observations": [{"witness": "Officer Li", "would_have_seen": "y", "would_lie": False}],
+            "timeline": [{"time": t, "person": killer or "nobody", "event": "x"} for t in ("21:00", "21:30", "21:45")],
+            "observations": [{"witness": w, "would_have_seen": "y", "would_lie": False} for w in ("Officer Li", "Chief Wang")],
             "explanation": f"{killer} did it", "probability": p}
 
 

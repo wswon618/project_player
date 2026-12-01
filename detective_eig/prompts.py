@@ -185,6 +185,9 @@ def structured_hyp_rules(suspects: list[str] | None, *, coverage: bool) -> str:
         "therefore in what the players saw and heard.",
         "observations: for the players who matter, what they did, saw or heard under this hypothesis, and whether they would "
         "lie about it (a killer protects themselves; others may hide their own non-fatal acts or secrets).",
+        "The timeline has at least 3 events and accounts for every finding in the case briefing (each injury, mark, "
+        "substance or object at the scene): who caused it, when, and whether the victim was alive then. "
+        "observations cover at least 2 players.",
         "Probabilities of all hypotheses sum to 1.",
     ]
     if coverage and suspects:

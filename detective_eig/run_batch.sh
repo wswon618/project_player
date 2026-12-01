@@ -12,7 +12,11 @@ import os
 from detective_eig.data import load_variants, CONDITIONS, ALL_CONDITIONS
 # CONDS (optional, comma-separated) restricts conditions, e.g. CONDS=fixed,strategic
 conds = [c for c in os.environ.get("CONDS", ",".join(CONDITIONS)).split(",") if c in ALL_CONDITIONS]
+# VARIANTS (optional, comma-separated) restricts variants, e.g. VARIANTS=LM02,LM13
+only = [x for x in os.environ.get("VARIANTS", "").split(",") if x]
 for v in load_variants():
+    if only and v["id"] not in only:
+        continue
     for c in conds:
         print(v["id"], c)
 PY
@@ -26,7 +30,7 @@ run_one() {
       --out_root "$OUT/runs" ${EXTRA_ARGS:-} > "$OUT/console/${v}_${c}.log" 2>&1
   echo "DONE $v $c exit=$? $(( $(date +%s) - t0 ))s $(date +%T)"
 }
-export -f run_one; export OUT PYTHON EXTRA_ARGS CONDS
+export -f run_one; export OUT PYTHON EXTRA_ARGS CONDS VARIANTS
 echo "START $(date '+%F %T') workers=$WORKERS jobs=$(wc -l < "$OUT/jobs.txt") extra_args=[${EXTRA_ARGS:-}]"
 xargs -P "$WORKERS" -L 1 bash -c 'run_one "$0" "$1"' < "$OUT/jobs.txt"
 echo "END $(date '+%F %T')"

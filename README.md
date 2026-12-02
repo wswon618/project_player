@@ -1,4 +1,37 @@
-# PLAYER*: Enhancing LLM-based Multi-Agent Communication and Interaction in Murder Mystery Games
+# LiarMMG 탐정 질문 평가 (PLAYER* 기반)
+
+이 저장소는 [PLAYER*](https://arxiv.org/abs/2404.17662) 코드를 바탕으로, 거짓말하는 인물이 섞인 머더 미스터리 게임에서 탐정이 질문으로 범인을 가려내는 능력을 평가한다. 원 논문의 README는 아래 "원본 PLAYER* README"에 그대로 두었다.
+
+- **평가 데이터 (LiarMMG):** WellPlay 대본 22개에 "범인이 아닌데 자기 비밀 때문에 거짓말하는 인물"을 한 명씩 넣은 변형 50개. `LiarMMG_50_data/` (만든 방법: [`데이터_생성_방법.md`](LiarMMG_50_data/데이터_생성_방법.md))
+- **최종 결과:** 대본 없이 브리핑만 받은 외부 탐정이 정상 종료된 43판 중 **10판(23%)** 의 범인을 정확히 맞혔다(Qwen2.5-32B-Instruct-AWQ).
+
+| 문서 | 내용 |
+| --- | --- |
+| [`EXPERIMENTS.md`](EXPERIMENTS.md) | 실험 기록. 실험 1(참가자 탐정, E1~E8) → 분석과 Action Item → 실험 2(외부 탐정, 최종) |
+| [`PLAYER_design_spec_v2.md`](PLAYER_design_spec_v2.md) | 실험 1 명세 |
+| [`RESULTS_outsider_eig.md`](RESULTS_outsider_eig.md) | 실험 2 방법(정보이득, 샘플링, 베이즈 갱신)과 결과, 원 논문과의 차이 |
+| [`QUESTION_EVAL_METRICS.md`](QUESTION_EVAL_METRICS.md) | 질문·갱신 평가 지표와 분석 |
+| [`detective_eig/README.md`](detective_eig/README.md) | 코드 실행 방법 |
+
+**재현** (vLLM 서버를 포트별로 띄운 뒤):
+
+```bash
+# 모델 서버 (GPU 하나당 하나, 포트를 다르게)
+CUDA_VISIBLE_DEVICES=1 PORT=9999 PYTHON=python bash detective_eig/serve_vllm.sh
+# 실험 2 최종 설정으로 50판 실행
+SERVERS="9999" OUT=logs_detective/outsider_best PYTHON=python bash detective_eig/run_outsider_best.sh
+# 평가 지표와 그래프 (LLM 호출 없음)
+python -m detective_eig.analysis.eval_metrics logs_detective/outsider_best_g1
+python -m detective_eig.analysis.plot_eval --runs logs_detective/outsider_best_g1 --label 32B --out figures/eval_32b
+```
+
+판별 결과표: [`results/outsider_32b_best/per_game.csv`](results/outsider_32b_best/per_game.csv)
+
+---
+
+# 원본 PLAYER* README
+
+## PLAYER*: Enhancing LLM-based Multi-Agent Communication and Interaction in Murder Mystery Games
 
 This repository contains the official code and dataset for the paper **[PLAYER*: Enhancing LLM-based Multi-Agent Communication and Interaction in Murder Mystery Games](https://arxiv.org/abs/2404.17662)**.
 

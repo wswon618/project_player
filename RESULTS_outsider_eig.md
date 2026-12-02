@@ -158,6 +158,30 @@ b_{t+1}(h) = \frac{b_t(h)\, L(\text{answer} \mid h)}{\sum_{h'} b_t(h')\, L(\text
 
 `--casefile_judge batch_v1`과 `--question_hint v1`은 기본값이다.
 
+### 구현 옵션 (실험 2 명세)
+
+외부 탐정 모드는 `--outsider_detective`로 켠다. 탐정은 `outsider_data/<대본>.json`의 브리핑만 받고(`--scene_facts`로 현장 정보 추가), 모든 인물이 NPC가 된다. 나머지 동작은 실험 1 명세([`PLAYER_design_spec_v2.md`](PLAYER_design_spec_v2.md))와 같고, 다음 옵션으로 위의 방법을 켠다.
+
+| 옵션 | 하는 일 | 코드 |
+|---|---|---|
+| `--structured_hyps` | 가설마다 피해자별 범인 목록, 시간표(3개 이상), 인물별 관측(숨길지 포함)을 쓴다. 첫 가설 집합은 모든 용의자를 범인으로 한 번 이상 포함해야 하고, 빠지면 따로 채운다 | `prompts.structured_hyp_rules`, `runner._validate_structured`, `_coverage_fill` |
+| `--obs_all_players` | 인물별 관측에 모든 인물을 적게 한다 | `_validate_structured` |
+| `--eig_select_k K` | 탐정이 질문 후보 K개를 내고, 후보마다 예측을 받아 EIG가 가장 큰 후보를 묻는다 | `runner._select_by_eig` |
+| `--bayes_update` | 가설과 확률을 코드가 들고 간다(탐정이 다시 쓰지 않는다) | `runner.Runner.run` |
+| `--sim_likelihood_n N`, `--sim_alpha A` | P(a\|h)를 가설대로 인물을 N번 연기시킨 답의 빈도로 추정한다(+A 스무딩). 연기 모델은 실제 대본을 보지 않고, 그 가설에서 범인이면 범인이라고 안내받는다 | `runner._sim_likelihood`, `prompts.sim_answer_prompt` |
+| `--casefile_update` | 답에서 추출한 주장을 사실로 쌓고, 가설마다 사실을 판정(예상됨 1.0 / 있을 법한 추가 0.5 / 의외인 추가 0.15 / 거짓말 이유 있음 0.8 / 이유 없음 0.05)해 기하평균 우도로 갱신한다. 추가 사건은 그 가설의 시간표에 덧붙인다 | `runner._casefile_update`, `CASEFILE_LIK` |
+| `--casefile_judge batch_v1\|per_fact` | 사실 판정을 가설마다 한 번에(기본) 또는 사실마다 따로 | 같음 |
+| `--question_hint v1\|v2` | v2는 피해자 상태 후속 질문 규칙을 더한다(기본 v1) | `prompts.STRUCTURED_QUESTION_HINT` |
+| `--finish_posterior check\|force` | 최종 지목이 사후확률 1위 범인 집합보다 0.2 이상 낮으면 다시 묻거나(check) 1위로 바꾼다(force) | `runner._finish_posterior` |
+| `--soft_bayes`, `--liar_mix`, `--hyp_tests` | 이전 실험용(기본 꺼짐) | `runner` |
+| `--max_rewrites`, `--request_timeout`, `--base_url` | 형식 재작성 횟수, 요청 제한 시간, 사용할 vLLM 서버 | `run.py` |
+
+**안정성 처리**: 첫 가설 확률은 합에 관계없이 정규화한다. 이름은 짧은 형태와 오타를 하나로 맞추고, 질문 후보가 많으면 앞의 K개만 쓴다. 가설 시간표(14개)와 판정에 보여 주는 사건 기록(40개)은 길이를 제한한다. 예측 출력이 잘리면 그 후보만 건너뛴다.
+
+**여러 GPU**: GPU마다 서버를 띄우고(`serve_vllm.sh`에 `CUDA_VISIBLE_DEVICES`, `PORT`), `run_outsider_best.sh`에 `SERVERS="포트 목록"`을 주면 판을 나눠 돌린다.
+
+**평가 스크립트** (LLM 호출 없음): `python -m detective_eig.analysis.eval_metrics <실행 폴더들>`(지표), `python -m detective_eig.analysis.plot_eval --runs <실행 폴더들> --out figures/<이름>`(그래프). 지표 설명은 [`QUESTION_EVAL_METRICS.md`](QUESTION_EVAL_METRICS.md).
+
 ## 결과
 
 | 지표 | 값 |

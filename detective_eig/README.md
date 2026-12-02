@@ -1,8 +1,8 @@
 # detective_eig
 
-Detective-centred case understanding and question EIG on LiarMMG. System behaviour:
-[`PLAYER_design_spec_v2.md`](../PLAYER_design_spec_v2.md); outside-investigator method and best result (10/43):
-[`RESULTS_outsider_eig.md`](../RESULTS_outsider_eig.md); evaluation metrics:
+Detective-centred case understanding and question EIG on LiarMMG. Experiment log: [`EXPERIMENTS.md`](../EXPERIMENTS.md).
+Experiment 1 (participant detective) spec: [`PLAYER_design_spec_v2.md`](../PLAYER_design_spec_v2.md); experiment 2
+(outside investigator) method and best result (10/43): [`RESULTS_outsider_eig.md`](../RESULTS_outsider_eig.md); evaluation metrics:
 [`QUESTION_EVAL_METRICS.md`](../QUESTION_EVAL_METRICS.md). The original PLAYER code (`main.py`,
 `Game_Framework.py`) is untouched.
 
@@ -49,7 +49,7 @@ A second server on another GPU: `CUDA_VISIBLE_DEVICES=0 PORT=9996 bash detective
 with `--base_url http://127.0.0.1:9996/v1`. 72B across two GPUs:
 `CUDA_VISIBLE_DEVICES=2,3 PORT=9995 MODEL=Qwen/Qwen2.5-72B-Instruct-AWQ EXTRA_VLLM_ARGS='--tensor-parallel-size 2'`.
 
-Outside-investigator options (see spec v2 §7): `--outsider_detective`, `--scene_facts`, `--structured_hyps`,
+Outside-investigator options (experiment 2, see `RESULTS_outsider_eig.md` "구현 옵션"): `--outsider_detective`, `--scene_facts`, `--structured_hyps`,
 `--obs_all_players`, `--eig_select_k K`, `--bayes_update`, `--sim_likelihood_n N`/`--sim_alpha`, `--casefile_update`,
 `--casefile_judge batch_v1|per_fact`, `--question_hint v1|v2`, `--finish_posterior check|force`, `--max_rewrites`,
 `--request_timeout`, `--base_url`; earlier experiments: `--soft_bayes`, `--liar_mix`, `--hyp_tests`.

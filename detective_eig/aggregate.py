@@ -1,4 +1,4 @@
-"""Aggregate batch runs (logs_detective/<dir>/runs/*) into the EXPERIMENTS.md tables.
+"""Aggregate batch runs (logs_detective/<dir>/runs/*) into summary tables (see RESULTS_outsider_eig.md).
 
 Usage
   python -m detective_eig.aggregate logs_detective/full_20261110                 # one batch

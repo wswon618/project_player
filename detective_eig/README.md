@@ -1,8 +1,10 @@
 # detective_eig
 
-Implementation of `PLAYER_design_spec.md` (detective-centred case understanding
-and question EIG). The original PLAYER code (`main.py`, `Game_Framework.py`) is
-untouched.
+Detective-centred case understanding and question EIG on LiarMMG. System behaviour:
+[`PLAYER_design_spec_v2.md`](../PLAYER_design_spec_v2.md); outside-investigator method and best result (10/43):
+[`RESULTS_outsider_eig.md`](../RESULTS_outsider_eig.md); evaluation metrics:
+[`QUESTION_EVAL_METRICS.md`](../QUESTION_EVAL_METRICS.md). The original PLAYER code (`main.py`,
+`Game_Framework.py`) is untouched.
 
 ## Requirements
 
@@ -34,20 +36,36 @@ OUT=logs_detective/noq_<tag> EXTRA_ARGS="--budget_multiplier 0" bash detective_e
 
 # 6. redo only post-FINISH scoring of a run whose scoring crashed (dialogue is reused)
 python -m detective_eig.rescore logs_detective/full_<tag>/runs/<run_dir>
+
+# 7. outside investigator, best setting (10/43), split across vLLM servers (one per port)
+SERVERS="9996 9997 9998 9999" OUT=logs_detective/outsider_best PYTHON=python bash detective_eig/run_outsider_best.sh
+
+# 8. evaluation metrics and charts from finished runs (no LLM calls)
+python -m detective_eig.analysis.eval_metrics logs_detective/outsider_best_g1 logs_detective/outsider_best_g2 ...
+python -m detective_eig.analysis.plot_eval --runs logs_detective/outsider_best_g1 ... --label 32B --out figures/eval_32b
 ```
+
+A second server on another GPU: `CUDA_VISIBLE_DEVICES=0 PORT=9996 bash detective_eig/serve_vllm.sh`; pass it to a run
+with `--base_url http://127.0.0.1:9996/v1`. 72B across two GPUs:
+`CUDA_VISIBLE_DEVICES=2,3 PORT=9995 MODEL=Qwen/Qwen2.5-72B-Instruct-AWQ EXTRA_VLLM_ARGS='--tensor-parallel-size 2'`.
+
+Outside-investigator options (see spec v2 §7): `--outsider_detective`, `--scene_facts`, `--structured_hyps`,
+`--obs_all_players`, `--eig_select_k K`, `--bayes_update`, `--sim_likelihood_n N`/`--sim_alpha`, `--casefile_update`,
+`--casefile_judge batch_v1|per_fact`, `--question_hint v1|v2`, `--finish_posterior check|force`, `--max_rewrites`,
+`--request_timeout`, `--base_url`; earlier experiments: `--soft_bayes`, `--liar_mix`, `--hyp_tests`.
 
 Experimental options (off by default): `--script_casefile` (case notes from the detective's own
 script before the first turn), `--casefile_quotes` (notes must quote the script verbatim),
 `--forbid_self_accusation` (FINISH may not name the detective), `--outsider_detective` (the detective is an
 outside investigator with only a case briefing from `outsider_data/`; all characters are NPCs; WellPlay uses GM.csv;
-briefings exist for LM01/LM02 only), `--discussion_rounds K` (PLAYER-style public discussion among the players,
+briefings exist for all 22 scripts), `--discussion_rounds K` (PLAYER-style public discussion among the players,
 self-introductions + K open-talk rounds, before the detective's questions; the detective only watches),
 `--max_tokens` (per-call completion limit), `--contradiction_check` (E8: a separate
 contradiction-check call before FINISH; output in `contradiction.json`), `--third_party_hint` (E8: ASK prompt
 advises verifying a claim through a third player), `--suspect_probe` (E8: measurement-only P(killer) per player
 after every turn, `probes.jsonl`), condition `noclue` (E8: fixed liar, clue block removed; select with `CONDS`).
 Offline: `python -m detective_eig.subq_judge <batch>` (sub-question judge per turn), `python -m detective_eig.qs_eval`
-(question-selection items). See `PLAYER_design_spec_v2.md` and `EXPERIMENTS.md`.
+(question-selection items). See `PLAYER_design_spec_v2.md`.
 
 72B on one 48 GB GPU: `MODEL=Qwen/Qwen2.5-72B-Instruct-AWQ MAX_MODEL_LEN=16384 GPU_UTIL=0.985
 EXTRA_VLLM_ARGS='--max-num-seqs 4' VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=1 bash detective_eig/serve_vllm.sh`
@@ -60,7 +78,7 @@ Without a vLLM server, `--api hf` runs through the Hugging Face Inference Provid
 (`--hf_model`, default `Qwen/Qwen3-32B:deepinfra`; `HF_TOKEN` in env or `.env`; cost ledger with `--budget_usd`).
 This is a different model from the main experiments.
 
-## Modules (spec 13)
+## Modules
 
 | spec module | file |
 |---|---|
@@ -72,6 +90,8 @@ This is a different model from the main experiments.
 | hypothesis recorder / checker | `validate.py` |
 | EIG calculator, reference Bayes | `eig.py` |
 | final evaluator | `scoring.py` (murderer, additional liar, secret), `wellplay.py` |
+| outside investigator: simulated likelihoods, casefile update, coverage fill | `runner.py` (`_sim_likelihood`, `_casefile_update`, `_coverage_fill`, `_select_by_eig`) |
+| evaluation metrics and charts (offline) | `analysis/eval_metrics.py`, `analysis/plot_eval.py` |
 | data / conditions | `data.py` |
 
 ## Outputs (`logs_detective/runs/<variant>_<condition>_<time>/`)

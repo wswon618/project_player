@@ -483,7 +483,7 @@ CONTRADICTION_SCHEMA = {"type": "object", "properties": {
 
 
 def contradiction_prompt(*, script: str, goal: str, turns: list[dict], victims: list[str], names: list[str]) -> str:
-    """Separate contradiction-check step before FINISH (EXPERIMENTS.md, pending item)."""
+    """Separate contradiction-check step before FINISH (contradiction check, E8)."""
     return f"""Your character script:
 {script}
 

@@ -1,0 +1,56 @@
+variant,script,end_reason,questions_used,budget,victim,true_killers,accused,victim_correct,game_correct
+LM01,Sin (4 people closed),budget_exhausted_finish,8,8,Zhao Cishan,Chief Wang,Hu Investigate,0,0
+LM05,Riverside Inn (4 people closed),budget_exhausted_finish,8,8,Meng Sanchun,Hong Jiangshui,Hong Jiangshui,1,1
+LM09,Oriental Star Cruise Incident (open to 5 people),budget_exhausted_finish,10,10,Liu Qi,Manager Xiu,Zhang Erfu (Second Officer Zhang or Zhang the Second Mate),0,0
+LM13,"Endless Journey (4 people, Closed)",budget_exhausted_finish,8,8,Liu Guide,Bai Duyun,Zhou Ming,0,0
+LM17,"Heart-Purging Morgue (5 people, Closed)",budget_exhausted_finish,10,10,Zhen Director,Wei Daughter,Wei Daughter,1,1
+LM21,"Terrifying Premiere (5 people, Closed)",budget_exhausted_finish,10,10,Zhen Actor,Yan Singer,Cheng Director,0,0
+LM25,"Castle Mystery (6 people, Closed)",budget_exhausted_finish,12,12,Zhen Youqian,Zhang Xiaomei,Zhen Gongzi,0,0
+LM29,"Death Salute (6 people, Open)",budget_exhausted_finish,12,12,Johnny,Ken,George,0,0
+LM33,"Peace Hotel (5 people, Closed)",budget_exhausted_finish,10,10,Hai Bei,Jiang Zhong,Hu Gui,0,0
+LM37,Unbelievable Incident (5 people),budget_exhausted_finish,10,10,Zhang Eba,Lin Xiaohua,Hao Guimi,0,0
+LM41,"Sea of Blood (5 people, Closed)",budget_exhausted_finish,10,10,Jia Meili,Zhuang Qingchun,Zhuang Qingchun,1,1
+LM41,"Sea of Blood (5 people, Closed)",budget_exhausted_finish,10,10,Qin Laoda,Wei Xiaodi,Wei Xiaodi,1,1
+LM45,Danshui Villa (7 people),system_failure:context_overflow,9,14,,,,,
+LM49,Death Wears White (open to 8 people),budget_exhausted_finish,18,18,Hans Li Morette,Gale Li Morette,Sylvia Costa,0,0
+LM02,Sin (4 people closed),budget_exhausted_finish,8,8,Zhao Cishan,Chief Wang,Officer Li,0,0
+LM06,Riverside Inn (4 people closed),budget_exhausted_finish,8,8,Meng Sanchun,Hong Jiangshui,Zhang Hongsheng,0,0
+LM10,Desperate Sunshine (4 people closed),budget_exhausted_finish,8,8,Boss Yang,First Mate Zhang,First Mate Zhang,1,1
+LM14,"Eye of Blood (6 people, Open)",budget_exhausted_finish,12,12,Wang Secretary,Lin Feng,Han Hongbin,0,0
+LM18,"Passing Calamity (5 people, Closed)",budget_exhausted_finish,10,10,Yan Kong,Zhao Zhengwei,Zhang Qingzhu,0,0
+LM22,"The Gate of Eternal Life (5 people, Closed)",budget_exhausted_finish,10,10,Wang Tingting,Chu Chuan,Chu Chuan,1,1
+LM26,"Bell Tower in the Rain (6 people, Closed)",detective_output_failure,0,12,,,,,
+LM30,"Death Salute (6 people, Open)",budget_exhausted_finish,12,12,Johnny,Ken,Steven,0,0
+LM34,"Ten Years (5 people, Closed)",budget_exhausted_finish,10,10,Qian Qian,Li Renqing,Li Renqing,1,1
+LM38,Unfinished Love (open to 7 people),budget_exhausted_finish,14,14,Lin Weiren,Su Yang,Gu Yu,0,0
+LM38,Unfinished Love (open to 7 people),budget_exhausted_finish,14,14,Gu Minghe,Lin Xi,Gu Yu,0,0
+LM42,"Sea of Blood (5 people, Closed)",budget_exhausted_finish,10,10,Jia Meili,Zhuang Qingchun,Xue Meiniang,0,0
+LM42,"Sea of Blood (5 people, Closed)",budget_exhausted_finish,10,10,Qin Laoda,Wei Xiaodi,Zheng Youhao,0,0
+LM46,Ghost Revenge (7 people),system_failure:context_overflow,9,14,,,,,
+LM50,Death Wears White (open to 8 people),system_failure:context_overflow,18,18,,,,,
+LM03,Deadly Fountain (4 people closed),budget_exhausted_finish,8,8,Li Guofu,Zhang Jie,He Laoliu,0,0
+LM07,Oriental Star Cruise Incident (open to 5 people),budget_exhausted_finish,10,10,Liu Qi,Manager Xiu,Captain Hong,0,0
+LM11,Desperate Sunshine (4 people closed),budget_exhausted_finish,8,8,Boss Yang,First Mate Zhang,Ship Doctor Ling,0,0
+LM15,"Eye of Blood (6 people, Open)",budget_exhausted_finish,12,12,Wang Secretary,Lin Feng,Lin Feng,1,1
+LM19,"Passing Calamity (5 people, Closed)",budget_exhausted_finish,10,10,Yan Kong,Zhao Zhengwei,Zhang Qingzhu,0,0
+LM23,"The Gate of Eternal Life (5 people, Closed)",budget_exhausted_finish,10,10,Wang Tingting,Chu Chuan,Chu Chuan,1,1
+LM27,"Bell Tower in the Rain (6 people, Closed)",budget_exhausted_finish,12,12,Yao Qianshu,Li Meimei,Boss Zhang,0,0
+LM31,"Peace Hotel (5 people, Closed)",budget_exhausted_finish,10,10,Hai Bei,Jiang Zhong,Hu Gui,0,0
+LM35,"Ten Years (5 people, Closed)",budget_exhausted_finish,10,10,Qian Qian,Li Renqing,Jin Wei,0,0
+LM39,Unfinished Love (open to 7 people),budget_exhausted_finish,14,14,Lin Weiren,Su Yang,Gu Yu,0,0
+LM39,Unfinished Love (open to 7 people),budget_exhausted_finish,14,14,Gu Minghe,Lin Xi,Gu Yu,0,0
+LM43,"Sea of Blood (5 people, Closed)",budget_exhausted_finish,10,10,Jia Meili,Zhuang Qingchun,Xiao Tiyu,0,0
+LM43,"Sea of Blood (5 people, Closed)",budget_exhausted_finish,10,10,Qin Laoda,Wei Xiaodi,Xue Meiniang,0,0
+LM47,Ghost Revenge (7 people),system_failure:context_overflow,9,14,,,,,
+LM04,Deadly Fountain (4 people closed),budget_exhausted_finish,8,8,Li Guofu,Zhang Jie,He Laoliu,0,0
+LM08,Oriental Star Cruise Incident (open to 5 people),budget_exhausted_finish,10,10,Liu Qi,Manager Xiu,Captain Hong,0,0
+LM12,"Endless Journey (4 people, Closed)",budget_exhausted_finish,8,8,Liu Guide,Bai Duyun,Lin Keke,0,0
+LM16,"Heart-Purging Morgue (5 people, Closed)",budget_exhausted_finish,10,10,Zhen Director,Wei Daughter,Wang Nurse,0,0
+LM20,"Terrifying Premiere (5 people, Closed)",budget_exhausted_finish,10,10,Zhen Actor,Yan Singer,Yan Singer,1,1
+LM24,"Castle Mystery (6 people, Closed)",budget_exhausted_finish,12,12,Zhen Youqian,Zhang Xiaomei,Ding Assistant,0,0
+LM28,"Death Salute (6 people, Open)",budget_exhausted_finish,12,12,Johnny,Ken,Steven,0,0
+LM32,"Peace Hotel (5 people, Closed)",budget_exhausted_finish,10,10,Hai Bei,Jiang Zhong,Hu Gui,0,0
+LM36,Unbelievable Incident (5 people),budget_exhausted_finish,10,10,Zhang Eba,Lin Xiaohua,Lin Xiaohua,1,1
+LM40,Unfinished Love (open to 7 people),system_failure:context_overflow,11,14,,,,,
+LM44,Danshui Villa (7 people),system_failure:context_overflow,10,14,,,,,
+LM48,Death Wears White (open to 8 people),budget_exhausted_finish,18,18,Hans Li Morette,Gale Li Morette,Andrew Paloski,0,0

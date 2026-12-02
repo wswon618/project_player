@@ -27,21 +27,28 @@ from .validate import (canon_person, validate_answer_semantics, validate_ask, va
                        validate_hypotheses)
 
 
-RENORM_TOL = 0.2
+RENORM_TOL = 0.25  # 0.2 + margin: a sum of exactly 0.8 is off by 0.2000000000000001 in floating point
+
+# RunConfig.casefile_update: likelihood of one stated fact under a hypothesis, by judged category. A lie costs little
+# when the speaker has a reason under that hypothesis (named killer, or would_lie in its observations), much otherwise.
+COVERAGE_FILL_P = 0.05  # probability given to each hypothesis added for a missing suspect
+
+CASEFILE_LIK = {"expected": 1.0, "extra_likely": 0.5, "extra_unlikely": 0.15, "lie_with_reason": 0.8,
+                "lie_without_reason": 0.05}
 
 
-def _renormalize_near_one(hyps) -> float | None:
+def _renormalize_near_one(hyps, tol: float | None = None) -> float | None:
     """Rescale hypothesis probabilities in place when their sum is off by at most RENORM_TOL.
 
-    Used only for the free update under --bayes_update, whose output is carried into the next
-    turn. Returns the raw sum when rescaled, else None (malformed input is left to the validator)."""
+    Used under --bayes_update for the initial proposal and the free update, whose output is
+    carried into the next turn. Returns the raw sum when rescaled, else None (malformed input is left to the validator)."""
     if not isinstance(hyps, list) or not hyps or not all(isinstance(h, dict) for h in hyps):
         return None
     ps = [h.get("probability") for h in hyps]
     if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and 0.0 <= x <= 1.0 for x in ps):
         return None
     s = float(sum(ps))
-    if s <= 0 or abs(s - 1.0) <= 1e-6 or abs(s - 1.0) > RENORM_TOL:
+    if s <= 0 or abs(s - 1.0) <= 1e-6 or abs(s - 1.0) > (RENORM_TOL if tol is None else tol):
         return None
     for h in hyps:
         h["probability"] = h["probability"] / s
@@ -96,6 +103,30 @@ class RunConfig:
     structured_hyps: bool = False       # opt-in (2026-12-01), needs bayes_update and eig_select_k: witness-perspective
                                         # hypotheses (killers per victim, timeline, observations incl. who would lie);
                                         # the first hypotheses must name every suspect as a killer at least once
+    liar_mix: float = 0.0               # opt-in (2026-12-01), needs structured_hyps: under each hypothesis that names the
+                                        # asked player as a killer, P(answer) = liar_mix * (belief-weighted mean prediction
+                                        # of the hypotheses where that player is not a killer) + (1 - liar_mix) * prediction,
+                                        # i.e. a killer mostly tells the story an innocent player would tell
+    sim_likelihood_n: int = 0           # opt-in (2026-12-01), needs structured_hyps: P(answer | hypothesis) from n
+                                        # simulated replies per hypothesis (simulator sees the briefing, the hypothesis
+                                        # and the investigator's own dialogue only), classified into the answer types
+    sim_temperature: float = 0.9
+    sim_alpha: float = 1.0              # add-alpha smoothing of the simulated answer counts
+    casefile_update: bool = False       # opt-in (2026-12-01), needs structured_hyps: replaces the answer-type Bayes /
+                                        # soft-Bayes update. Each answer's extracted claims are judged once under every
+                                        # hypothesis (as it stood before the answer) into CASEFILE_LIK categories; one
+                                        # answer contributes the geometric mean of its facts' likelihoods; the
+                                        # hypotheses then absorb the events they had to add
+    casefile_judge: str = "batch_v1"    # per_fact: one call per (statement, hypothesis); batch_v1: one call per
+                                        # hypothesis for the whole answer, without the death-timing rule (as in the
+                                        # 2026-12-01 pilot_casefile_scene run)
+    question_hint: str = "v1"           # structured question hint; v2 adds the victim-state follow-up rule (scored 6/44
+                                        # vs 10/43 for v1 + batch_v1 on the 2026-12-01/02 50-game runs)
+    hyp_tests: bool = False             # opt-in (2026-12-02), needs structured_hyps: hypotheses carry 2+ checkable
+                                        # predictions by non-killer witnesses; candidates and answer types built from them
+    timeline_cap: int = 14              # casefile_update: at most this many timeline events kept per hypothesis
+    casefile_prompt_cap: int = 40       # casefile_update: at most this many earlier facts shown to the fact judge
+    obs_all_players: bool = False       # opt-in (2026-12-01), needs structured_hyps: observations list every player
     run_wellplay: bool = True
     wellplay_samples: int = 5           # original eva_times
     wellplay_temperature: float = 0.8   # original --temperature default
@@ -113,6 +144,7 @@ class Runner:
         self.case, self.cfg, self.llm, self.outdir = case, cfg, backend, outdir
         os.makedirs(outdir, exist_ok=True)
         self.turns: list[dict] = []
+        self.casefile: list[str] = []  # RunConfig.casefile_update: rendered facts received so far
         self.det = case.outsider or case.characters[case.detective]
         if case.outsider is not None and cfg.script_casefile:
             raise ValueError("script_casefile needs a character script; not available in outsider mode")
@@ -121,6 +153,14 @@ class Runner:
             raise ValueError("contradiction_check is not supported with outsider or discussion mode yet")
         if (cfg.soft_bayes or cfg.finish_posterior != "off") and not cfg.bayes_update:
             raise ValueError("soft_bayes and finish_posterior need bayes_update")
+        P.set_hyp_tests(cfg.hyp_tests)
+        if (cfg.liar_mix or cfg.obs_all_players or cfg.sim_likelihood_n or cfg.casefile_update or cfg.hyp_tests) \
+                and not cfg.structured_hyps:
+            raise ValueError("liar_mix, obs_all_players, sim_likelihood_n and casefile_update need structured_hyps")
+        if cfg.casefile_judge not in ("per_fact", "batch_v1") or cfg.question_hint not in ("v1", "v2"):
+            raise ValueError("casefile_judge must be per_fact|batch_v1 and question_hint v1|v2")
+        if not 0.0 <= cfg.liar_mix <= 1.0:
+            raise ValueError("liar_mix must be in [0, 1]")
         if cfg.structured_hyps and not (cfg.bayes_update and cfg.eig_select_k):
             raise ValueError("structured_hyps needs bayes_update and eig_select_k")
         if cfg.finish_posterior not in ("off", "check", "force"):
@@ -163,14 +203,59 @@ class Runner:
                 errors = [] if isinstance(out, dict) else ["output must be a JSON object"]
             except (json.JSONDecodeError, ValueError) as e:
                 out, errors = None, [f"JSON parse error: {e}"]
+            name_fixes: list = []
             if not errors:
+                name_fixes = self._canon_output_names(out)
                 errors = check(out)
-            attempts.append({"raw": r.text, "errors": errors, "json_mode": r.json_mode,
+            attempts.append({"raw": r.text, "errors": errors, "json_mode": r.json_mode, "name_fixes": name_fixes,
                              "completion_tokens": r.completion_tokens})
             if not errors:
                 return out, attempts
             cur_prompt = P.rewrite_prompt(prompt, r.text, errors)
         raise RunEnd("detective_output_failure", json.dumps(attempts[-1]["errors"], ensure_ascii=False))
+
+    def _canon_output_names(self, out: dict) -> list:
+        """Map unambiguous short forms of player names (e.g. 'Zhang Erfu' for 'Zhang Erfu (Second
+        Officer Zhang ...)') to the exact listed name in every name field of a detective output.
+        Only a unique match is replaced; anything else is left for the validators. Returns the fixes."""
+        fixes: list = []
+
+        def fix(obj, key, names):
+            v = obj.get(key)
+            if isinstance(v, str) and v not in names:
+                m = self._match_name(v, names)
+                if m is not None:
+                    obj[key] = m
+                    fixes.append([v, m])
+
+        def fix_list(lst, names):
+            if isinstance(lst, list):
+                for i, v in enumerate(lst):
+                    if isinstance(v, str) and v not in names:
+                        m = self._match_name(v, names)
+                        if m is not None:
+                            lst[i] = m
+                            fixes.append([v, m])
+
+        if not isinstance(out, dict):
+            return fixes
+        fix(out, "target", self.npc_names)
+        for c in out.get("candidates") or []:
+            if isinstance(c, dict):
+                fix(c, "target", self.npc_names)
+        for h in out.get("hypotheses") or []:
+            if isinstance(h, dict):
+                for k in h.get("killers") or []:
+                    if isinstance(k, dict):
+                        fix(k, "victim", self.det.victims)
+                        fix_list(k.get("suspects"), self.all_names)
+        m = out.get("murderer")
+        if isinstance(m, dict):
+            for e in m.get("by_victim") or []:
+                if isinstance(e, dict):
+                    fix(e, "victim", self.det.victims)
+                    fix_list(e.get("suspects"), self.all_names)
+        return fixes
 
     @staticmethod
     def _match_name(x, names: list[str]) -> str | None:
@@ -181,7 +266,16 @@ class Runner:
             if n.lower() == t:
                 return n
         hits = [n for n in names if t in n.lower() or n.lower() in t]
-        return hits[0] if len(hits) == 1 else None
+        if len(hits) == 1:
+            return hits[0]
+        if hits:
+            return None
+        # typo tolerance (e.g. 'He Xiaidi' for 'He Xiaodi'): one clearly closest name only
+        import difflib
+        scored = sorted(((difflib.SequenceMatcher(None, t, n.lower()).ratio(), n) for n in names), reverse=True)
+        if scored and scored[0][0] >= 0.85 and (len(scored) == 1 or scored[0][0] - scored[1][0] >= 0.1):
+            return scored[0][1]
+        return None
 
     def _probe(self) -> None:
         """Measurement-only suspect distribution; failures are logged, never end the run."""
@@ -398,6 +492,8 @@ class Runner:
         cands = out.get("candidates")
         if not isinstance(cands, list) or not cands:
             return ["candidates: must be a non-empty list"]
+        if len(cands) > k:  # extra candidates: keep the first k
+            cands = out["candidates"] = cands[:k]
         if len(cands) != k:
             errs.append(f"candidates: must contain exactly {k} questions, got {len(cands)}")
         seen = set()
@@ -441,6 +537,12 @@ class Runner:
             except RunEnd as e:
                 scored.append({"i": i, **c, "ok": False, "error": e.detail, "eig_bits": None})
                 continue
+            except LLMSystemError as e:  # e.g. a runaway prediction hits max_tokens: skip this candidate only
+                scored.append({"i": i, **c, "ok": False, "error": f"system:{e.kind}", "eig_bits": None})
+                continue
+            if self.cfg.sim_likelihood_n:
+                self._sim_likelihood(parsed["comp"], hyps, c["target"], c["question"], parsed["full"]["answer_types"])
+            self._apply_liar_mix(parsed["comp"], hyps, c["target"])
             eig = compute_eig(parsed["comp"]["belief"], parsed["comp"]["likelihood"])["eig_bits"]
             scored.append({"i": i, **c, "ok": True, "eig_bits": eig, "attempts": len(attempts),
                            "_full": parsed["full"], "_comp": parsed["comp"]})
@@ -451,6 +553,221 @@ class Runner:
         selection = {"chosen": best["i"],
                      "candidates": [{k: v for k, v in r.items() if not k.startswith("_")} for r in scored]}
         return best["_full"], best["_comp"], selection
+
+    def _sim_likelihood(self, comp: dict, hyps: list, target: str, question: str, answer_types: list) -> None:
+        """RunConfig.sim_likelihood_n: replace comp["likelihood"] rows by smoothed frequencies of simulated replies.
+        A hypothesis whose replies cannot be produced or classified keeps the stated prediction. The simulator gets the
+        investigator's briefing, the hypothesis and the investigator's own dialogue with ``target`` only."""
+        from concurrent.futures import ThreadPoolExecutor
+        n, lik = self.cfg.sim_likelihood_n, comp["likelihood"]
+        ids = [a["id"] for a in answer_types]
+        by_id = {h["id"]: h for h in hyps if isinstance(h, dict) and h.get("id") in lik}
+        history = [t for t in self.turns if t["target"] == target]
+        briefing = self.det.script_upto(self.act)
+
+        def sim(hid):
+            try:
+                rs = self.llm(role="detective:simulate", system=P.SIM_SYSTEM,
+                              user=P.sim_answer_prompt(briefing=briefing, hypothesis=by_id[hid], target=target,
+                                                       history=history, question=question),
+                              temperature=self.cfg.sim_temperature, max_tokens=400, json_schema=None, n=n)
+                return hid, [r.text.strip() for r in rs if r.text.strip()]
+            except LLMSystemError:
+                return hid, []
+
+        self.calls["simulate"] = self.calls.get("simulate", 0) + len(by_id)
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            sims = dict(ex.map(sim, list(by_id)))
+        flat = [(hid, r) for hid in by_id for r in sims.get(hid, [])]
+        info = {"n": n, "replies": {hid: sims.get(hid, []) for hid in by_id}, "labels": None, "fallback": []}
+        comp["likelihood_stated"] = {h: dict(v) for h, v in lik.items()}
+        comp["sim"] = info
+        if not flat:
+            info["fallback"] = sorted(by_id)
+            return
+        judge = self._judge("judge:sim_classify", P.sim_classify_prompt(
+            target=target, question=question, answer_types=answer_types, replies=[r for _, r in flat]),
+            P.SIM_CLASSIFY_SCHEMA)
+        labels: dict[int, str] = {}
+        for e in judge.get("labels") or []:
+            if isinstance(e, dict) and isinstance(e.get("i"), int) and 0 <= e["i"] < len(flat) and e.get("id") in ids:
+                labels[e["i"]] = e["id"]
+        info["labels"] = [labels.get(i) for i in range(len(flat))]
+        counts = {hid: {a: 0 for a in ids} for hid in by_id}
+        for i, (hid, _) in enumerate(flat):
+            if i in labels:
+                counts[hid][labels[i]] += 1
+        a0 = self.cfg.sim_alpha
+        for hid in by_id:
+            tot = sum(counts[hid].values())
+            if tot == 0:
+                info["fallback"].append(hid)
+                continue
+            lik[hid] = {a: (counts[hid][a] + a0) / (tot + a0 * len(ids)) for a in ids}
+        info["counts"] = counts
+
+    def _tests_distinct(self, hyps) -> list[str]:
+        """RunConfig.hyp_tests: every hypothesis needs at least one test whose answer no other hypothesis predicts for
+        the same witness (generic lines shared by all hypotheses cannot tell them apart)."""
+        import re as _re
+        if not isinstance(hyps, list):
+            return []
+        norm = lambda x: _re.sub(r"[^a-z0-9]+", " ", str(x).lower()).strip()
+        seen: dict = {}
+        for h in hyps:
+            for tt in h.get("tests") or [] if isinstance(h, dict) else []:
+                if isinstance(tt, dict):
+                    seen.setdefault((tt.get("witness"), norm(tt.get("would_say"))), set()).add(h.get("id"))
+        bad = [h.get("id") for h in hyps if isinstance(h, dict) and not any(
+            isinstance(tt, dict) and seen.get((tt.get("witness"), norm(tt.get("would_say"))), set()) == {h.get("id")}
+            for tt in h.get("tests") or [])]
+        return [f"hypotheses {bad}: tests do not differ from the other hypotheses; give each hypothesis at least one "
+                "test whose witness answer is true only under it (not 'saw nothing' / 'was not there')"] if bad else []
+
+    def _coverage_fill(self, out: dict) -> dict:
+        """structured_hyps: when the first hypotheses still miss suspects after the rewrites, ask once for one
+        hypothesis per missing suspect and add them with COVERAGE_FILL_P each (the existing ones are scaled down)."""
+        hyps = out["hypotheses"]
+        named = {s for h in hyps for k in h.get("killers") or [] if isinstance(k, dict) for s in k.get("suspects") or []}
+        missing = [n for n in self.npc_names if n not in named]
+        rec = {"missing": missing, "added": []}
+        if not missing:
+            return rec
+        ids = {h["id"] for h in hyps}
+
+        def check(o):
+            new = o.get("new_hypotheses")
+            if not isinstance(new, list) or not new:
+                return ["new_hypotheses: must be a non-empty list"]
+            for h in new:
+                if isinstance(h, dict):
+                    h.setdefault("probability", 0.0)
+            errs = self._validate_structured(new, coverage=False, where="new_hypotheses")
+            got = {s for h in new if isinstance(h, dict) for k in h.get("killers") or [] if isinstance(k, dict)
+                   for s in k.get("suspects") or []}
+            if [n for n in missing if n not in got]:
+                errs.append(f"new_hypotheses: name each of {missing} as a killer in one of them")
+            if any(isinstance(h, dict) and h.get("id") in ids for h in new):
+                errs.append(f"new_hypotheses: ids must differ from {sorted(ids)}")
+            return errs
+        try:
+            o, _ = self._detective_call("detective:coverage_fill", P.coverage_fill_prompt(
+                hypotheses=hyps, missing=missing, obs_all=self.cfg.obs_all_players), P.COVERAGE_FILL_SCHEMA, check)
+        except RunEnd as e:
+            rec["error"] = e.detail
+            return rec
+        new = [h for h in o["new_hypotheses"] if isinstance(h, dict)]
+        add = min(COVERAGE_FILL_P * len(new), 0.3)
+        for h in hyps:
+            h["probability"] *= (1.0 - add)
+        for h in new:
+            h["probability"] = add / len(new)
+            h.pop("previous_ids", None)
+            hyps.append(h)
+        rec["added"] = [h["id"] for h in new]
+        return rec
+
+    def _casefile_update(self, hyps: list, speaker: str, answer_text: str, extracted: dict, ext_err: list) -> dict:
+        """RunConfig.casefile_update: judge the answer's facts under every hypothesis, update probabilities by the
+        geometric mean of the facts' CASEFILE_LIK values, add the needed events to each hypothesis, extend the casefile.
+        A hypothesis whose judgement fails keeps likelihood 1 for this answer (recorded)."""
+        from concurrent.futures import ThreadPoolExecutor
+        claims = (extracted or {}).get("claims") if not ext_err else None
+        facts = [P.render_fact(c, speaker) for c in claims] if claims else [f"{speaker} said: {answer_text}"]
+        briefing = self.det.script_upto(self.act)
+
+        def judge_one(job):  # one statement under one account per call (avoids one label stamped on a whole answer)
+            h, i = job
+            r = self._judge("detective:fact_score", P.fact_score_one_prompt(
+                briefing=briefing, hypothesis=h, casefile=self.casefile[-self.cfg.casefile_prompt_cap:], fact=facts[i]),
+                P.FACT_ONE_SCHEMA)
+            return h["id"], i, r
+
+        def judge_batch(h):  # RunConfig.casefile_judge == "batch_v1"
+            r = self._judge("detective:fact_score", P.fact_score_prompt(
+                briefing=briefing, hypothesis=h, casefile=self.casefile[-self.cfg.casefile_prompt_cap:], new_facts=facts,
+                death_rule=False),
+                P.FACT_SCORE_SCHEMA)
+            return h["id"], r
+
+        if self.cfg.casefile_judge == "batch_v1":
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                judged = dict(ex.map(judge_batch, hyps))
+        else:
+            with ThreadPoolExecutor(max_workers=16) as ex:
+                outs = list(ex.map(judge_one, [(h, i) for h in hyps for i in range(len(facts))]))
+            judged = {h["id"]: {"facts": [], "account_says": {}} for h in hyps}
+            for hid, i, r in outs:
+                if isinstance(r, dict) and not r.get("_parse_error"):
+                    judged[hid]["facts"].append({"i": i, "category": r.get("category"), "added_event": r.get("added_event")})
+                    judged[hid]["account_says"][i] = r.get("account_says")
+                else:
+                    judged[hid].setdefault("_parse_error", (r or {}).get("_parse_error"))
+        new_hyps, per = [], {}
+        for h in hyps:
+            r = judged.get(h["id"]) or {}
+            killers = {s for k in h.get("killers") or [] if isinstance(k, dict) for s in k.get("suspects") or []}
+            hides = any(isinstance(o, dict) and o.get("witness") == speaker and o.get("would_lie")
+                        for o in h.get("observations") or [])
+            reason = speaker in killers or hides
+            cats: dict[int, str] = {}
+            added = []
+            for e in r.get("facts") or []:
+                if isinstance(e, dict) and isinstance(e.get("i"), int) and 0 <= e["i"] < len(facts) \
+                        and e.get("category") in ("expected", "extra_likely", "extra_unlikely", "lie"):
+                    cats[e["i"]] = e["category"]
+                    ev = e.get("added_event")
+                    if e["category"].startswith("extra") and isinstance(ev, dict) and ev.get("event"):
+                        added.append({"time": ev.get("time"), "person": ev.get("person") or speaker,
+                                      "event": ev["event"], "source": f"added after turn {len(self.turns)}"})
+            vals = []
+            for i in range(len(facts)):
+                c = cats.get(i)
+                if c is None:
+                    continue
+                key = c if c != "lie" else ("lie_with_reason" if reason else "lie_without_reason")
+                vals.append(CASEFILE_LIK[key])
+            lik = math.exp(sum(math.log(v) for v in vals) / len(vals)) if vals else 1.0
+            per[h["id"]] = {"categories": [cats.get(i) for i in range(len(facts))], "speaker_has_reason": reason,
+                            "account_says": [r.get("account_says", {}).get(i) for i in range(len(facts))],
+                            "likelihood": lik, "n_added": len(added), "judge_error": r.get("_parse_error")}
+            nh = self._carry(h, h["probability"] * lik)
+            if added:
+                tl = list(h.get("timeline") or []) + added
+                cap = self.cfg.timeline_cap
+                if len(tl) > cap:  # keep the account's first events and the most recent additions (context budget)
+                    tl = tl[:4] + tl[-(cap - 4):]
+                nh["timeline"] = tl
+            new_hyps.append(nh)
+        z = sum(h["probability"] for h in new_hyps)
+        if z > 0:
+            for h in new_hyps:
+                h["probability"] /= z
+        self.casefile.extend(facts)
+        return {"facts": facts, "per_hypothesis": per, "hypotheses": new_hyps}
+
+    def _apply_liar_mix(self, comp: dict, hyps: list, target: str) -> None:
+        """RunConfig.liar_mix: replace, in place, the predicted answer distribution of every hypothesis that names
+        ``target`` as a killer by a mixture with the belief-weighted mean distribution of the hypotheses that do not.
+        Uses only the detective's own hypotheses. Records the raw likelihood in comp["liar_mix"]."""
+        w = self.cfg.liar_mix
+        if not w or comp is None:
+            return
+        belief, lik = comp["belief"], comp["likelihood"]
+        killer_ids = {h["id"] for h in hyps if isinstance(h, dict) and h.get("id") in lik
+                      and any(target in (k.get("suspects") or []) for k in h.get("killers") or [] if isinstance(k, dict))}
+        innocent = [h for h in lik if h not in killer_ids]
+        if not killer_ids or not innocent:
+            comp["liar_mix"] = {"applied": False, "killer_ids": sorted(killer_ids)}
+            return
+        z = sum(belief.get(h, 0.0) for h in innocent)
+        wts = {h: (belief.get(h, 0.0) / z if z > 0 else 1.0 / len(innocent)) for h in innocent}
+        answers = list(next(iter(lik.values())).keys())
+        cover = {a: sum(wts[h] * lik[h].get(a, 0.0) for h in innocent) for a in answers}
+        raw = {h: dict(lik[h]) for h in killer_ids}
+        for h in killer_ids:
+            lik[h] = {a: w * cover[a] + (1.0 - w) * lik[h].get(a, 0.0) for a in answers}
+        comp["liar_mix"] = {"applied": True, "weight": w, "killer_ids": sorted(killer_ids), "raw": raw}
 
     def _carry(self, h: dict, p: float) -> dict:
         """A hypothesis carried by code with a new probability (structured: all fields; else id/explanation)."""
@@ -498,6 +815,29 @@ class Runner:
             for f, n_min in (("timeline", 3), ("observations", 2)):
                 if not isinstance(h.get(f), list) or len(h[f]) < n_min:
                     errs.append(f"{where}[{hid}].{f}: must list at least {n_min} entries")
+            if self.cfg.hyp_tests:
+                tests = h.get("tests")
+                killers_h = {x for k in ks if isinstance(k, dict) for x in k.get("suspects") or []}
+                good = 0
+                for tt in tests if isinstance(tests, list) else []:
+                    w = self._match_name(tt.get("witness") if isinstance(tt, dict) else None, self.npc_names)
+                    if w is None or w in killers_h or not str(tt.get("would_say") or "").strip():
+                        continue
+                    tt["witness"] = w
+                    good += 1
+                if good < 2:
+                    errs.append(f"{where}[{hid}].tests: give at least 2 tests, each by a player who is not a killer in "
+                                f"this hypothesis, with what that witness would answer")
+            if self.cfg.obs_all_players and isinstance(h.get("observations"), list):
+                got = set()
+                for o in h["observations"]:
+                    n = self._match_name(o.get("witness") if isinstance(o, dict) else None, self.npc_names)
+                    if n is not None:
+                        o["witness"] = n
+                        got.add(n)
+                miss = [n for n in self.npc_names if n not in got]
+                if miss:
+                    errs.append(f"{where}[{hid}].observations: must have one entry for every player; missing {miss}")
         if coverage:
             absent = [n for n in self.npc_names if n not in named]
             if absent:
@@ -562,7 +902,8 @@ class Runner:
         try:
             exp, attempts = self._detective_call("detective:expand",
                                                  P.expand_prompt(turn=turn, hypotheses=hyps, cap=cap, names=self.all_names,
-                                                                 structured=self.cfg.structured_hyps),
+                                                                 structured=self.cfg.structured_hyps,
+                                                                 obs_all=self.cfg.obs_all_players),
                                                  P.EXPAND_STRUCT_SCHEMA if self.cfg.structured_hyps else P.EXPAND_SCHEMA,
                                                  check)
             new = exp["new_hypotheses"]
@@ -697,7 +1038,9 @@ class Runner:
                                                  casefile=casefile, outsider=self.case.outsider is not None,
                                                  discussion=self.discussion, third_party_hint=self.cfg.third_party_hint,
                                                  contradiction=contradiction, fixed_hypotheses=fixed, propose_k=propose_k,
-                                                 structured=self.npc_names if self.cfg.structured_hyps else None)
+                                                 structured=self.npc_names if self.cfg.structured_hyps else None,
+                                                 obs_all=self.cfg.obs_all_players,
+                                                 question_hint=self.cfg.question_hint)
                 parsed: dict = {}
 
                 def check(out, must_finish=must_finish):
@@ -714,9 +1057,24 @@ class Runner:
                         if propose_k:
                             errs = self._validate_candidates(out, propose_k)
                             if not fixed:
+                                if self.cfg.bayes_update:  # first hypotheses carry no earlier belief: rescale any sum
+                                    raw = _renormalize_near_one(out.get("hypotheses"), tol=math.inf)
+                                    if raw is not None:
+                                        parsed["propose_raw_sum"] = raw
                                 validate_hypotheses(out.get("hypotheses"), errs)
                                 if self.cfg.structured_hyps:
-                                    errs += self._validate_structured(out.get("hypotheses"), coverage=True)
+                                    serr = self._validate_structured(out.get("hypotheses"), coverage=True)
+                                    parsed["n_checks"] = parsed.get("n_checks", 0) + 1
+                                    if self.cfg.hyp_tests:
+                                        serr += self._tests_distinct(out.get("hypotheses"))
+                                    cov = [e for e in serr if "every suspect must be named" in e
+                                           or "tests do not differ" in e]
+                                    if cov and len(serr) == len(cov) and not errs \
+                                            and parsed["n_checks"] > self.cfg.max_rewrites:
+                                        # last attempt and only suspects are missing: accept, fill them in afterwards
+                                        parsed["coverage_fill"] = True
+                                    else:
+                                        errs += serr
                             return errs
                         errs, comp = validate_ask(out, self.npc_names)
                         parsed["comp"] = comp
@@ -731,6 +1089,10 @@ class Runner:
                 else:
                     schema = P.ASK_FIXED_ACTION_SCHEMA if fixed else P.ACTION_SCHEMA
                 out, attempts = self._detective_call("detective:turn", prompt, schema, check)
+                if parsed.get("coverage_fill") and out.get("action") == "ASK" and any(
+                        n not in {x for h in out.get("hypotheses") or [] for k in h.get("killers") or []
+                                  for x in k.get("suspects") or []} for n in self.npc_names):
+                    parsed["coverage_fill"] = self._coverage_fill(out)
                 turn_no = len(self.turns) + 1
                 if out["action"] == "FINISH" and self.cfg.contradiction_check and contradiction is None:
                     force_finish = True  # early FINISH: run the check first, then ask for FINISH again
@@ -780,9 +1142,15 @@ class Runner:
                     return errs
 
                 soft = None
-                if self.cfg.soft_bayes and ref.get("status") != "ok":
+                cf_rec = None
+                if self.cfg.casefile_update:
+                    cf_rec = self._casefile_update(out["hypotheses"], out["target"], answer_text, extracted, ext_err)
+                    upd, upd_attempts, update_mode = {"hypotheses": cf_rec.pop("hypotheses")}, [], "casefile"
+                elif self.cfg.soft_bayes and ref.get("status") != "ok":
                     soft = self._soft_update(out, comp, turn, answer_text, extracted)
-                if self.cfg.bayes_update and ref.get("status") == "ok":
+                if cf_rec is not None:
+                    pass
+                elif self.cfg.bayes_update and ref.get("status") == "ok":
                     post = ref["posterior"]
                     if self.cfg.soft_bayes:  # same floored likelihood as the non-exact path
                         onehot = {a["id"]: float(a["id"] == match["answer_ids"][0]) for a in out["answer_types"]}
@@ -799,7 +1167,8 @@ class Runner:
                 else:
                     upd, upd_attempts = self._detective_call(
                         "detective:update", P.detective_update_prompt(turn=turn, ask_hypotheses=out["hypotheses"],
-                                                                      structured=self.cfg.structured_hyps),
+                                                                      structured=self.cfg.structured_hyps,
+                                                                      obs_all=self.cfg.obs_all_players),
                         P.UPDATE_STRUCT_SCHEMA if self.cfg.structured_hyps else P.UPDATE_SCHEMA, check_update)
                     update_mode = "free" if not self.cfg.bayes_update else f"free:{ref.get('status')}"
                     if renorm:
@@ -821,6 +1190,12 @@ class Runner:
                     "detective_update": {"hypotheses": upd["hypotheses"], "attempts": upd_attempts,
                                          "entropy_bits": observed_h, "mode": update_mode},
                     "eig_selection": selection,
+                    "propose_raw_sum": parsed.get("propose_raw_sum"),
+                    "coverage_fill": parsed.get("coverage_fill"),
+                    "liar_mix": comp.get("liar_mix"),
+                    "casefile_update": cf_rec,
+                    "sim_likelihood": comp.get("sim") and {**comp["sim"], "likelihood_stated": comp.get("likelihood_stated"),
+                                                           "likelihood_used": comp["likelihood"]},
                     "soft_bayes": soft and {k: v for k, v in soft.items() if k not in ("hypotheses", "expand_attempts")},
                     "budget": {"used": asked, "total": budget},
                 }

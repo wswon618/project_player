@@ -65,6 +65,21 @@ def main() -> None:
                     help="with --outsider_detective: add the leak-audited scene findings to the briefing")
     ap.add_argument("--structured_hyps", action="store_true",
                     help="with --bayes_update and --eig_select_k: witness-perspective hypotheses with killers per victim")
+    ap.add_argument("--liar_mix", type=float, default=0.0,
+                    help="with --structured_hyps: weight of the innocent-story mixture for hypotheses naming the asked player as killer")
+    ap.add_argument("--sim_likelihood_n", type=int, default=0,
+                    help="with --structured_hyps: likelihoods from N simulated replies per hypothesis (0 = stated numbers)")
+    ap.add_argument("--sim_alpha", type=float, default=1.0, help="add-alpha smoothing of simulated answer counts")
+    ap.add_argument("--hyp_tests", action="store_true",
+                    help="with --structured_hyps: hypotheses carry checkable predictions; questions built from them")
+    ap.add_argument("--casefile_judge", choices=["per_fact", "batch_v1"], default="batch_v1")
+    ap.add_argument("--question_hint", choices=["v1", "v2"], default="v1")
+    ap.add_argument("--request_timeout", type=float, default=600.0, help="seconds per LLM request (vLLM client)")
+    ap.add_argument("--max_rewrites", type=int, default=1, help="format rewrites allowed per detective call")
+    ap.add_argument("--casefile_update", action="store_true",
+                    help="with --structured_hyps: update by judging each stated fact under each hypothesis")
+    ap.add_argument("--obs_all_players", action="store_true",
+                    help="with --structured_hyps: each hypothesis's observations must cover every player")
     ap.add_argument("--bayes_update", action="store_true",
                     help="carry hypotheses in code; after an exactly matched answer use the Bayes posterior")
     ap.add_argument("--suspect_probe", action="store_true",
@@ -87,6 +102,10 @@ def main() -> None:
                     third_party_hint=a.third_party_hint, contradiction_check=a.contradiction_check,
                     suspect_probe=a.suspect_probe, eig_select_k=a.eig_select_k, bayes_update=a.bayes_update, soft_bayes=a.soft_bayes,
                     expand_cap=a.expand_cap, finish_posterior=a.finish_posterior, structured_hyps=a.structured_hyps,
+                    liar_mix=a.liar_mix, obs_all_players=a.obs_all_players,
+                    sim_likelihood_n=a.sim_likelihood_n, sim_alpha=a.sim_alpha,
+                    casefile_update=a.casefile_update, max_rewrites=a.max_rewrites,
+                    casefile_judge=a.casefile_judge, question_hint=a.question_hint, hyp_tests=a.hyp_tests,
                     wellplay_samples=a.wellplay_samples)
     if a.api == "hf":
         cfg.model = a.hf_model
@@ -107,7 +126,7 @@ def main() -> None:
             raise SystemExit("HF_TOKEN not set (env or .env)")
         backend = HFClient(a.hf_model, os.path.join(outdir, "llm_calls.jsonl"), token, a.ledger, a.budget_usd)
     else:
-        backend = VLLMClient(a.base_url, a.served_model, os.path.join(outdir, "llm_calls.jsonl"))
+        backend = VLLMClient(a.base_url, a.served_model, os.path.join(outdir, "llm_calls.jsonl"), timeout=a.request_timeout)
     summary = Runner(case, cfg, backend, outdir).run()
     print(json.dumps({k: summary[k] for k in ("end_reason", "questions_used", "budget", "llm_calls", "elapsed_s")},
                      ensure_ascii=False))

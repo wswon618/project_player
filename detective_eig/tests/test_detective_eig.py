@@ -1088,3 +1088,196 @@ def test_structured_hyps_need_bayes_and_eig_select(tmp_path):
 def test_scene_facts_only_for_outsider_and_required():
     with pytest.raises(ValueError):
         load_case("LM01", "strategic", scene_facts=True)
+
+
+def test_initial_proposal_renormalized_and_short_names_canonicalized(tmp_path):
+    hyps = [_shyp("H1", "Hu Investigate", 0.5), _shyp("H2", "Wang", 0.2), _shyp("H3", "Officer Li", 0.2)]  # sum 0.9
+    prop = _spropose(hyps)
+    prop["candidates"][1]["target"] = "Wang"  # short form of "Chief Wang"
+    be = _scripted([prop, _finish(suspects=("Hu Investigate",))], predict=[_spreds3(True), _spreds3(False)])
+    be = _roles(be, {"detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    cfg = RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, finish_posterior="check")
+    s = Runner(load_case("LM01", "strategic"), cfg, be, str(tmp_path)).run()
+    assert s["llm_calls"]["detective_rewrite"] == 0
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["propose_raw_sum"] == pytest.approx(0.9)
+    assert ["Wang", "Chief Wang"] in rec["ask_attempts"][0]["name_fixes"]
+    assert rec["ask_attempts"][0]["errors"] == []
+
+
+def test_liar_mix_uses_innocent_story_for_target_killer_hypotheses(tmp_path):
+    r = Runner(load_case("LM01", "strategic"),
+               RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, liar_mix=0.8), _scripted([]), str(tmp_path))
+    hyps = [_shyp("H1", "Officer Li", 0.5), _shyp("H2", "Chief Wang", 0.25), _shyp("H3", "Hu Investigate", 0.25)]
+    comp = {"belief": {"H1": 0.5, "H2": 0.25, "H3": 0.25},
+            "likelihood": {"H1": {"A1": 0.1, "A2": 0.9}, "H2": {"A1": 0.8, "A2": 0.2}, "H3": {"A1": 0.6, "A2": 0.4}}}
+    r._apply_liar_mix(comp, hyps, "Officer Li")
+    # cover = mean of H2, H3 (equal belief) = A1 0.7, A2 0.3; H1 = 0.8*cover + 0.2*own
+    assert comp["likelihood"]["H1"]["A1"] == pytest.approx(0.8 * 0.7 + 0.2 * 0.1)
+    assert comp["likelihood"]["H1"]["A2"] == pytest.approx(0.8 * 0.3 + 0.2 * 0.9)
+    assert comp["likelihood"]["H2"] == {"A1": 0.8, "A2": 0.2}
+    assert comp["liar_mix"]["killer_ids"] == ["H1"] and comp["liar_mix"]["raw"]["H1"]["A1"] == 0.1
+    with pytest.raises(ValueError):
+        Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, eig_select_k=2, liar_mix=0.5),
+               _scripted([]), str(tmp_path))
+
+
+def test_obs_all_players_requires_every_player(tmp_path):
+    r = Runner(load_case("LM01", "strategic"),
+               RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, obs_all_players=True),
+               _scripted([]), str(tmp_path))
+    h = _shyp("H1", "Officer Li", 1.0)
+    errs = r._validate_structured([h], coverage=False)
+    assert any("every player" in e for e in errs)
+    h["observations"] = [{"witness": n, "would_have_seen": "x", "would_lie": False} for n in r.npc_names]
+    assert r._validate_structured([h], coverage=False) == []
+
+
+def test_match_name_tolerates_single_typo():
+    names = ["Bai Xiaomei", "Hu Gui", "He Xiaodi", "Jiang Zhong", "Yang Canghai"]
+    assert Runner._match_name("He Xiaidi", names) == "He Xiaodi"
+    assert Runner._match_name("Li Meimei", names) is None
+
+
+def test_sim_likelihood_counts_simulated_replies_and_hides_real_script(tmp_path):
+    hyps = [_shyp("H1", "Hu Investigate", 0.5), _shyp("H2", "Chief Wang", 0.3), _shyp("H3", "Officer Li", 0.2)]
+    case = load_case("LM01", "strategic")
+    seen = []
+
+    def simulate(user):
+        seen.append(user)
+        return "I was in my office." if '"Hu Investigate"' in user.split("What actually happened")[1][:200] else "I saw him."
+
+    def classify(user):
+        n = user.count("\n[")
+        return {"labels": [{"i": i, "id": "A1" if "office" in line else "A2"}
+                           for i, line in enumerate(l for l in user.splitlines() if l.startswith("["))]}
+
+    be = _scripted([_spropose(hyps), _finish(suspects=("Hu Investigate",))], predict=[_spreds3(True), _spreds3(True)])
+    be = _roles(be, {"detective:simulate": simulate, "judge:sim_classify": classify,
+                     "detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    cfg = RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, sim_likelihood_n=4, finish_posterior="check")
+    s = Runner(case, cfg, be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    sl = rec["sim_likelihood"]
+    a = 1.0
+    k = len(sl["likelihood_used"]["H1"])
+    assert sl["likelihood_used"]["H1"]["A1"] == pytest.approx((4 + a) / (4 + a * k))
+    assert sl["likelihood_used"]["H2"]["A2"] == pytest.approx((4 + a) / (4 + a * k))
+    assert sl["likelihood_stated"]["H1"]["A1"] == pytest.approx(0.8)
+    assert s["llm_calls"]["simulate"] == 6  # 3 hypotheses x 2 candidates
+    for name, ch in case.characters.items():
+        if name == case.detective:  # in this non-outsider case the briefing is the detective's own script
+            continue
+        secret = ch.script_upto(1)[:200]
+        if secret.strip():
+            assert all(secret not in u for u in seen), name
+
+
+def test_sim_prompt_tells_target_its_role_from_the_hypothesis():
+    from detective_eig import prompts as P
+    h = {"killers": [{"victim": "V", "suspects": ["A"]}], "timeline": [], "explanation": "x",
+         "observations": [{"witness": "B", "would_have_seen": "took money", "would_lie": True}]}
+    assert "YOU are the murderer of V" in P.sim_answer_prompt(briefing="b", hypothesis=h, target="A", history=[], question="q")
+    pb = P.sim_answer_prompt(briefing="b", hypothesis=h, target="B", history=[], question="q")
+    assert "not a murderer" in pb and "took money" in pb.split("You are B.")[1]
+
+
+def test_casefile_update_scores_facts_and_absorbs_added_events(tmp_path):
+    hyps = [_shyp("H1", "Hu Investigate", 0.5), _shyp("H2", "Chief Wang", 0.3), _shyp("H3", "Officer Li", 0.2)]
+
+    def score(user):
+        acc = user.split("One possible account")[1][:400]
+        if '"Hu Investigate"' in acc:
+            return {"account_says": "x", "category": "expected", "added_event": None}
+        if '"Chief Wang"' in acc:
+            return {"account_says": "x", "category": "extra_likely",
+                    "added_event": {"time": "9pm", "person": "Officer Li", "event": "walked by"}}
+        return {"account_says": "x", "category": "lie", "added_event": None}
+
+    be = _scripted([_spropose(hyps), _finish(suspects=("Hu Investigate",))], predict=[_spreds3(True), _spreds3(True)])
+    be = _roles(be, {"detective:fact_score": score, "detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    cfg = RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, casefile_update=True, finish_posterior="check",
+                    casefile_judge="per_fact")
+    Runner(load_case("LM01", "strategic"), cfg, be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["detective_update"]["mode"] == "casefile"
+    cf = rec["casefile_update"]
+    assert cf["facts"]
+    post = {h["id"]: h["probability"] for h in rec["detective_update"]["hypotheses"]}
+    # target is Officer Li (H3 killer) -> H3's lie has a reason (0.8); H1 expected 1.0; H2 extra_likely 0.5
+    target = rec["ask"]["target"]
+    l3 = 0.8 if target == "Officer Li" else 0.05
+    z = 0.5 * 1.0 + 0.3 * 0.5 + 0.2 * l3
+    assert post["H1"] == pytest.approx(0.5 / z) and post["H3"] == pytest.approx(0.2 * l3 / z)
+    h2 = next(h for h in rec["detective_update"]["hypotheses"] if h["id"] == "H2")
+    assert h2["timeline"][-1]["event"] == "walked by" and h2["killers"][0]["suspects"] == ["Chief Wang"]
+
+
+def test_coverage_fill_adds_missing_suspect_after_last_rewrite(tmp_path):
+    partial = [_shyp("H1", "Hu Investigate", 0.6), _shyp("H2", "Wang", 0.4)]
+    fill = {"new_hypotheses": [{k: v for k, v in _shyp("H9", "Officer Li", 0.0).items() if k != "probability"}]}
+    def preds():
+        ats = _ask()["answer_types"]
+        pa = {"H1": {"A1": 0.8, "A2": 0.1, "A3": 0.1}, "H2": {"A1": 0.1, "A2": 0.8, "A3": 0.1},
+              "H9": {"A1": 0.1, "A2": 0.1, "A3": 0.8}}
+        return {"answer_types": ats, "predictions": [{"hypothesis_id": h, "answer_probabilities": p} for h, p in pa.items()]}
+    be = _scripted([_spropose(partial), _finish(suspects=("Hu Investigate",))], predict=[preds(), preds()])
+    be = _roles(be, {"detective:coverage_fill": fill, "detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    cfg = RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, max_rewrites=0, finish_posterior="check")
+    s = Runner(load_case("LM01", "strategic"), cfg, be, str(tmp_path)).run()
+    assert s["end_reason"] != "detective_output_failure"
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    assert rec["coverage_fill"]["missing"] == ["Officer Li"] and rec["coverage_fill"]["added"] == ["H9"]
+    hyps = {h["id"]: h["probability"] for h in rec["ask"]["hypotheses"]}
+    assert hyps["H9"] == pytest.approx(0.05) and sum(hyps.values()) == pytest.approx(1.0)
+
+
+def test_v1_switches_restore_earlier_prompts():
+    from detective_eig import prompts as P
+    h = _shyp("H1", "A", 1.0)
+    assert "already dead cannot" not in P.fact_score_prompt(briefing="b", hypothesis=h, casefile=[], new_facts=["f"],
+                                                             death_rule=False)
+    assert "already dead cannot" in P.fact_score_prompt(briefing="b", hypothesis=h, casefile=[], new_facts=["f"])
+    kw = dict(script="s", goal="g", turns=[], current_hypotheses=None, budget_left=3, budget_total=4, must_finish=False,
+              propose_k=3, structured=["A", "B"])
+    assert "exactly what state" in P.detective_turn_prompt(**kw)
+    assert "exactly what state" not in P.detective_turn_prompt(**kw, question_hint="v1")
+
+
+def test_casefile_batch_v1_judges_whole_answer_per_hypothesis(tmp_path):
+    hyps = [_shyp("H1", "Hu Investigate", 0.5), _shyp("H2", "Chief Wang", 0.3), _shyp("H3", "Officer Li", 0.2)]
+
+    def score(user):
+        assert "New statements:" in user and "already dead cannot" not in user
+        n = len([l for l in user.split("New statements:")[1].splitlines() if l.startswith("[")])
+        cat = "expected" if '"Hu Investigate"' in user.split("One possible account")[1][:400] else "extra_likely"
+        return {"facts": [{"i": i, "category": cat, "added_event": None} for i in range(n)]}
+
+    be = _scripted([_spropose(hyps), _finish(suspects=("Hu Investigate",))], predict=[_spreds3(True), _spreds3(True)])
+    be = _roles(be, {"detective:fact_score": score, "detective:finish_recheck": _finish(suspects=("Hu Investigate",))})
+    cfg = RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, casefile_update=True,
+                    casefile_judge="batch_v1", question_hint="v1", finish_posterior="force")
+    Runner(load_case("LM01", "strategic"), cfg, be, str(tmp_path)).run()
+    rec = json.loads((tmp_path / "turns.jsonl").read_text().splitlines()[0])
+    post = {h["id"]: h["probability"] for h in rec["detective_update"]["hypotheses"]}
+    z = 0.5 + 0.3 * 0.5 + 0.2 * 0.5
+    assert post["H1"] == pytest.approx(0.5 / z)
+    assert sum(c["role"] == "detective:fact_score" for c in be.calls) == 3
+
+
+def test_hyp_tests_required_and_switched_off_again(tmp_path):
+    from detective_eig import prompts as P
+    r = Runner(load_case("LM01", "strategic"),
+               RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True, hyp_tests=True), _scripted([]), str(tmp_path))
+    assert "tests" in P._SHYP["required"] and '"tests"' in P.shyp_line()
+    h = _shyp("H1", "Officer Li", 1.0)
+    assert any(".tests:" in e for e in r._validate_structured([h], coverage=False))
+    h["tests"] = [{"witness": "Chief Wang", "time": "9pm", "would_say": "saw Li at the well"},
+                  {"witness": "Officer Li", "time": "9pm", "would_say": "x"},  # the killer: does not count
+                  {"witness": "Hu", "time": "9:30", "would_say": "heard a shot"}]
+    assert r._validate_structured([h], coverage=False) == []
+    assert h["tests"][2]["witness"] == "Hu Investigate"
+    Runner(load_case("LM01", "strategic"), RunConfig(bayes_update=True, eig_select_k=2, structured_hyps=True),
+           _scripted([]), str(tmp_path))
+    assert "tests" not in P._SHYP["required"] and not P.HYP_TESTS

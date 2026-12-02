@@ -13,6 +13,10 @@ from dataclasses import dataclass
 from typing import Any, Callable, Protocol
 
 
+import threading
+_LOG_LOCK = threading.Lock()
+
+
 class LLMSystemError(RuntimeError):
     def __init__(self, kind: str, detail: str):
         super().__init__(f"{kind}: {detail}")
@@ -50,8 +54,9 @@ class VLLMClient:
         self.schema_supported = True
 
     def _log(self, rec: dict) -> None:
-        with open(self.log_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        line = json.dumps(rec, ensure_ascii=False) + "\n"
+        with _LOG_LOCK, open(self.log_path, "a", encoding="utf-8") as f:  # simulation calls run in threads
+            f.write(line)
 
     def __call__(self, *, role, system, user, temperature, max_tokens, json_schema=None, n=1):
         import openai

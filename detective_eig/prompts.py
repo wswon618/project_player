@@ -175,7 +175,32 @@ _SHYP_LINE = """  "hypotheses": [ {"id": "H1",
 """
 
 
-def structured_hyp_rules(suspects: list[str] | None, *, coverage: bool) -> str:
+_SHYP_LINE_TESTS = _SHYP_LINE.replace(
+    '     "explanation": "<one-sentence summary>"',
+    '     "tests": [ {"witness": "<a player who is NOT a killer in this hypothesis>", "time": "<time>", '
+    '"would_say": "<what this witness would answer if asked about that time, true only under this hypothesis>"} ],\n'
+    '     "explanation": "<one-sentence summary>"')
+
+# RunConfig.hyp_tests (opt-in, 2026-12-02): hypotheses carry checkable predictions that differ between them; questions
+# and answer types are built from where the most probable hypotheses' predictions disagree. Set per run by the Runner.
+HYP_TESTS = False
+
+
+def shyp_line() -> str:
+    return _SHYP_LINE_TESTS if HYP_TESTS else _SHYP_LINE
+
+
+HYP_TESTS_RULE = ("tests: 2-3 checkable facts that are true only under this hypothesis, each something a player who is "
+                  "NOT a killer in it would have seen or heard at a given time (who was where, the victim's state, a sound). "
+                  "Write what that witness would answer if asked. Tests must differ from what your other hypotheses "
+                  "predict for the same witness and time; generic lines such as 'was not present' or 'saw nothing' are not tests.")
+HYP_TESTS_QUESTION_HINT = ("Build each candidate question from the tests of your most probable hypotheses: pick a witness and "
+                           "a time where their tests predict different answers, and ask that witness about that time.")
+HYP_TESTS_PREDICT_HINT = (" When your hypotheses' tests predict different answers from {target} for this question, make each "
+                          "of those predicted answers its own answer type.")
+
+
+def structured_hyp_rules(suspects: list[str] | None, *, coverage: bool, obs_all: bool = False) -> str:
     rules = [
         "Each hypothesis names specific killers for every victim: one player, several players who acted together, or [] "
         "if nobody caused the death. \"Someone in the group\" or \"A or B\" is not a hypothesis: write one hypothesis per possibility.",
@@ -190,6 +215,11 @@ def structured_hyp_rules(suspects: list[str] | None, *, coverage: bool) -> str:
         "observations cover at least 2 players.",
         "Probabilities of all hypotheses sum to 1.",
     ]
+    if HYP_TESTS:
+        rules.append(HYP_TESTS_RULE)
+    if obs_all:  # RunConfig.obs_all_players: format requirement only
+        rules.append("observations has one entry for EVERY player, killer or not: where they were, what they did, saw and "
+                     "heard around the time of the crime under this hypothesis, and whether they would lie about it.")
     if coverage and suspects:
         rules.append("Together your hypotheses must name every one of these players as a killer at least once: "
                      + json.dumps(suspects, ensure_ascii=False) + ". Give low probability to the unlikely ones, but keep them.")
@@ -202,16 +232,26 @@ STRUCTURED_PREDICT_HINT = (
     "own movements; under any hypothesis {target} may hide their own non-fatal acts. Make the answer types differ only "
     "in the fact asked (time, place, person, alive or dead, seen or not), not in extra details.")
 
+# version used up to the 2026-12-01 pilot_casefile_scene run (RunConfig.question_hint="v1")
+STRUCTURED_QUESTION_HINT_V1 = ("Prefer questions about facts at a specific time: when a player went where, whether the victim "
+                               "was alive then and in what state, what they saw or heard. Questions about relationships or "
+                               "motives rarely separate hypotheses.")
 STRUCTURED_QUESTION_HINT = ("Prefer questions about facts at a specific time: when a player went where, whether the victim "
                             "was alive then and in what state, what they saw or heard. Questions about relationships or "
-                            "motives rarely separate hypotheses.")
+                            "motives rarely separate hypotheses. Establishing when the victim was last seen alive, and in "
+                            "what state each player found the victim, tells you which acts could still have caused the "
+                            "death: an act done after the death cannot have caused it. A player denying their own guilt "
+                            "tells you little; what others saw of them, and of the victim, tells you more. When a player "
+                            "has admitted being with the victim near the time of death, ask them exactly what state the "
+                            "victim was in when they arrived and when they left (moving, speaking, unresponsive, dead).")
 
 
-def ask_contract_variant(*, propose_k: int, restate_hypotheses: bool, structured: list[str] | None = None) -> str:
+def ask_contract_variant(*, propose_k: int, restate_hypotheses: bool, structured: list[str] | None = None,
+                         obs_all: bool = False) -> str:
     """Output contract for RunConfig.eig_select_k (propose_k > 0: candidate questions, no predictions) and/or
     RunConfig.bayes_update (restate_hypotheses False: hypotheses are given and carried by code).
     ``structured`` (RunConfig.structured_hyps): the suspects; hypotheses use the witness-perspective format."""
-    hyp = (_SHYP_LINE if structured is not None else _HYP_LINE) if restate_hypotheses else ""
+    hyp = (shyp_line() if structured is not None else _HYP_LINE) if restate_hypotheses else ""
     if propose_k:
         body = (hyp + f'  "candidates": [ {{"target": "<exactly one player name>", "question": "<one question to that player>"}}, '
                 f'... ]   (exactly {propose_k} different questions)\n')
@@ -219,7 +259,7 @@ def ask_contract_variant(*, propose_k: int, restate_hypotheses: bool, structured
         body = hyp + '  "target": "<exactly one player name>",\n  "question": "<one question to that player>",\n' + _ANSWER_BLOCK
     rules = []
     if restate_hypotheses:
-        rules.append(structured_hyp_rules(structured, coverage=True) if structured is not None else _RULE_HYP)
+        rules.append(structured_hyp_rules(structured, coverage=True, obs_all=obs_all) if structured is not None else _RULE_HYP)
     else:
         rules.append("Do not output hypotheses; use the ids of the hypotheses given above.")
     if not propose_k:
@@ -249,7 +289,7 @@ Your hypotheses:
 
 Candidate question to {target}: {question}
 
-Predict how {target} would answer this question under each of your hypotheses.{STRUCTURED_PREDICT_HINT.format(target=target) if structured else ""}
+Predict how {target} would answer this question under each of your hypotheses.{STRUCTURED_PREDICT_HINT.format(target=target) if structured else ""}{HYP_TESTS_PREDICT_HINT.format(target=target) if structured and HYP_TESTS else ""}
 Output a single JSON object:
 {{
 {_ANSWER_BLOCK}}}
@@ -359,7 +399,8 @@ def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_
                           outsider: bool = False, discussion: list[dict] | None = None,
                           third_party_hint: bool = False, contradiction: dict | None = None,
                           fixed_hypotheses: bool = False, propose_k: int = 0,
-                          structured: list[str] | None = None) -> str:
+                          structured: list[str] | None = None, obs_all: bool = False,
+                          question_hint: str = "v2") -> str:
     """``fixed_hypotheses`` (RunConfig.bayes_update): the hypotheses and probabilities are carried by code; the
     ASK may not restate them. ``propose_k`` (RunConfig.eig_select_k): the ASK proposes k candidate questions
     without predictions; predictions come from a separate call per candidate (predict_prompt)."""
@@ -388,7 +429,9 @@ def detective_turn_prompt(*, script: str, goal: str, turns: list[dict], current_
                    "and predict how that player would answer under each hypothesis. ")
         task = f"Questions remaining: {budget_left} of {budget_total}.\n" + first + ask + "Or, if you are ready, FINISH."
         if structured is not None:
-            task += "\n" + STRUCTURED_QUESTION_HINT
+            task += "\n" + (STRUCTURED_QUESTION_HINT_V1 if question_hint == "v1" else STRUCTURED_QUESTION_HINT)
+            if HYP_TESTS:
+                task += " " + HYP_TESTS_QUESTION_HINT
         if third_party_hint:
             task += "\n" + THIRD_PARTY_HINT
     else:
@@ -419,7 +462,7 @@ Dialogue so far:
 
 {ASK_CONTRACT if must_finish or not (propose_k or (fixed_hypotheses and current_hypotheses))
  else ask_contract_variant(propose_k=propose_k, restate_hypotheses=not (fixed_hypotheses and current_hypotheses),
-                          structured=structured)}"""
+                          structured=structured, obs_all=obs_all)}"""
 
 
 CONTRADICTION_SCHEMA = {"type": "object", "properties": {
@@ -491,7 +534,8 @@ Output a single JSON object:
 {{"by_victim": [{{"victim": "<victim>", "probabilities": [{{"name": "<player>", "percent": <0-100>}}, ...]}}]}}"""
 
 
-def detective_update_prompt(*, turn: dict, ask_hypotheses: list[dict], structured: bool = False) -> str:
+def detective_update_prompt(*, turn: dict, ask_hypotheses: list[dict], structured: bool = False,
+                            obs_all: bool = False) -> str:
     if structured:
         return f"""You asked {turn['target']}: {turn['question']}
 {turn['target']} answered: {turn['answer_text']}
@@ -502,9 +546,9 @@ Your hypotheses before this answer were:
 Revise your hypotheses and beliefs in light of this answer. You may change, add, merge or drop hypotheses, but keep the format.
 Output a single JSON object:
 {{
-{_SHYP_LINE}}}
+{shyp_line()}}}
 Rules:
-- {structured_hyp_rules(None, coverage=False)}
+- {structured_hyp_rules(None, coverage=False, obs_all=obs_all)}
 Statements are claims and may be untrue."""
     return f"""You asked {turn['target']}: {turn['question']}
 {turn['target']} answered: {turn['answer_text']}
@@ -761,7 +805,8 @@ SOFT_MATCH_SCHEMA = {"type": "object", "properties": {"scores": {"type": "array"
     "required": ["id", "score", "reason"]}}}, "required": ["scores"]}
 
 
-def expand_prompt(*, turn: dict, hypotheses: list[dict], cap: float, names: list[str], structured: bool = False) -> str:
+def expand_prompt(*, turn: dict, hypotheses: list[dict], cap: float, names: list[str], structured: bool = False,
+                  obs_all: bool = False) -> str:
     if structured:
         return f"""You asked {turn['target']}: {turn['question']}
 {turn['target']} answered: {turn['answer_text']}
@@ -775,7 +820,7 @@ You cannot change the existing hypotheses or their relative probabilities. The n
 Output a single JSON object:
 {{"new_hypotheses": [{{"id": "<new id, not one of the ids above>", "trigger_quote": "<exact words from the answer>", "killers": [...], "timeline": [...], "observations": [...], "explanation": "<one-sentence summary>", "probability": <p>}}, ...]}}
 Rules:
-- {structured_hyp_rules(None, coverage=False)}
+- {structured_hyp_rules(None, coverage=False, obs_all=obs_all)}
 Output {{"new_hypotheses": []}} if nothing needs adding. Statements are claims and may be untrue."""
     return f"""You asked {turn['target']}: {turn['question']}
 {turn['target']} answered: {turn['answer_text']}
@@ -855,3 +900,202 @@ _NEW_SHYP["properties"]["trigger_quote"] = {"type": "string"}
 _NEW_SHYP["required"] = _NEW_SHYP["required"] + ["trigger_quote"]
 EXPAND_STRUCT_SCHEMA = {"type": "object", "properties": {"new_hypotheses": {"type": "array", "items": _NEW_SHYP}},
                         "required": ["new_hypotheses"]}
+
+
+# RunConfig.sim_likelihood_n (opt-in, 2026-12-01): likelihoods from simulated answers instead of stated numbers.
+# The simulator sees only the investigator's briefing, one of the investigator's hypotheses and the dialogue the
+# investigator had with this player -- never the player's real script.
+SIM_SYSTEM = """You are role-playing one player in a text-based "Murder Mystery" game. An outside investigator is questioning the players.
+Game rules every player follows: murderers may lie and may try to shift suspicion onto others; any player may have personal matters they would rather keep private; players are otherwise asked to answer honestly from what they know.
+You are given one possible account of what happened. Treat it as the truth for this exercise, and answer exactly as your character would, in 2-4 sentences, in English. Output only the answer."""
+
+
+def sim_answer_prompt(*, briefing: str, hypothesis: dict, target: str, history: list[dict], question: str) -> str:
+    acc = {k: hypothesis[k] for k in ("killers", "timeline", "observations", "tests", "explanation") if k in hypothesis}
+    hist = "\n".join(f"Investigator: {t['question']}\n{target}: {t['answer_text']}" for t in history) or "(none)"
+    # role notes derived only from this hypothesis (mirrors the real NPC prompt, which tells a murderer they are one)
+    killed = [k.get("victim") for k in hypothesis.get("killers") or [] if isinstance(k, dict) and target in (k.get("suspects") or [])]
+    hide = [o.get("would_have_seen") for o in hypothesis.get("observations") or []
+            if isinstance(o, dict) and o.get("witness") == target and o.get("would_lie")]
+    notes = []
+    if killed:
+        notes.append(f"In this account YOU are the murderer of {', '.join(map(str, killed))}. You do not want to be identified: "
+                     "you may deny, lie about your own movements, or shift suspicion onto others.")
+    else:
+        notes.append("In this account you are not a murderer.")
+    if hide:
+        notes.append("In this account you would rather hide this: " + " / ".join(map(str, hide)))
+    note = "\n".join(notes)
+    return f"""Case briefing known to everyone:
+{briefing}
+
+What actually happened (assume this is true):
+{json.dumps(acc, ensure_ascii=False, indent=1)}
+
+You are {target}. {note}
+
+Your earlier answers to the investigator:
+{hist}
+
+The investigator asks you: {question}
+Answer as {target}."""
+
+
+def sim_classify_prompt(*, target: str, question: str, answer_types: list[dict], replies: list[str]) -> str:
+    types = "\n".join(f"- {a['id']}: {a.get('meaning', '')}" for a in answer_types)
+    rs = "\n".join(f"[{i}] {r}" for i, r in enumerate(replies))
+    return f"""{target} was asked: {question}
+
+Answer types:
+{types}
+
+Replies:
+{rs}
+
+For every reply, choose the one answer type it best matches on the fact asked (ignore extra details). Use the id of the
+"does not know" or "refuses" type only when the reply really does that.
+Output a single JSON object: {{"labels": [{{"i": <reply number>, "id": "<answer type id>"}}, ...]}} with one entry per reply."""
+
+
+SIM_CLASSIFY_SCHEMA = {"type": "object", "properties": {"labels": {"type": "array", "items": {
+    "type": "object", "properties": {"i": {"type": "integer"}, "id": {"type": "string"}}, "required": ["i", "id"]}}},
+    "required": ["labels"]}
+
+
+# RunConfig.casefile_update (opt-in, 2026-12-01): every answer is split into facts (the extracted claims), each fact is
+# judged once under each hypothesis as it stood before the answer, and the hypothesis then absorbs the facts it had to
+# add. Uses only the investigator's briefing, hypotheses and the answers received.
+DEATH_RULE = """
+An act done after the victim was already dead cannot have caused the death; a statement about the victim's state at a
+given time (alive, unresponsive, already dead) is a strong test of each account's timing of the fatal act."""
+
+
+def render_fact(claim: dict, speaker: str) -> str:
+    if not isinstance(claim, dict):
+        return f"{speaker} said: {claim}"
+    when = f"[{claim['time']}] " if claim.get("time") else ""
+    where = f" at {claim['location']}" if claim.get("location") else ""
+    neg = "" if claim.get("polarity") != "deny" else "NOT "
+    obs = claim.get("observer")
+    core = (f"{obs} {neg.lower() + 'did not ' if neg else ''}saw/heard: {claim.get('subject')} {claim.get('event')}{where}"
+            if obs else f"{claim.get('subject')} {neg}{claim.get('event')}{where}")
+    src = " (hearsay)" if claim.get("knowledge_source") == "hearsay" else ""
+    return f"{when}{core}{src} -- stated by {speaker}"
+
+
+def fact_score_prompt(*, briefing: str, hypothesis: dict, casefile: list[str], new_facts: list[str],
+                      death_rule: bool = True) -> str:
+    acc = {k: hypothesis[k] for k in ("killers", "timeline", "observations", "tests", "explanation") if k in hypothesis}
+    past = "\n".join(f"- {f}" for f in casefile) or "(none)"
+    new = "\n".join(f"[{i}] {f}" for i, f in enumerate(new_facts))
+    return f"""Case briefing:
+{briefing}
+
+One possible account of the case (a hypothesis):
+{json.dumps(acc, ensure_ascii=False, indent=1)}
+
+Statements received earlier (already taken into account):
+{past}
+
+New statements:
+{new}
+
+Assume the account above is true. For every new statement decide which ONE of these holds:
+- "expected": the statement is true and is what this account already says or directly implies.
+- "extra_likely": the statement is true but describes something the account does not include; under this account it is easy to believe it happened.
+- "extra_unlikely": the statement is true but describes something the account does not include and that would be surprising under this account.
+- "lie": under this account the statement must be false (the speaker is lying or covering something).
+The account's core is who caused each death, how and when. Everything else in it (where other players were, what they
+did or did not do) is a guess that a statement may correct: if a statement only contradicts such a detail, it is
+"extra_likely" or "extra_unlikely" (and the account is corrected), not "lie". Use "lie" only when the statement cannot
+be true without changing the core.{DEATH_RULE if death_rule else ""}
+Players are not mistaken about their own memories. Judge each statement against the account, not against your own opinion of who did it.
+For "extra_likely" and "extra_unlikely" give the event to add to the account's timeline (time, person, what happened).
+Output a single JSON object:
+{{"facts": [{{"i": <statement number>, "category": "<expected|extra_likely|extra_unlikely|lie>", "added_event": {{"time": "<time or null>", "person": "<name>", "event": "<what happened>"}} or null}}, ...]}}"""
+
+
+FACT_SCORE_SCHEMA = {"type": "object", "properties": {"facts": {"type": "array", "items": {"type": "object", "properties": {
+    "i": {"type": "integer"}, "category": {"type": "string", "enum": ["expected", "extra_likely", "extra_unlikely", "lie"]},
+    "added_event": {"anyOf": [{"type": "null"}, {"type": "object", "properties": {
+        "time": {"type": ["string", "null"]}, "person": {"type": "string"}, "event": {"type": "string"}},
+        "required": ["time", "person", "event"]}]}},
+    "required": ["i", "category", "added_event"]}}}, "required": ["facts"]}
+
+
+def fact_score_one_prompt(*, briefing: str, hypothesis: dict, casefile: list[str], fact: str) -> str:
+    """RunConfig.casefile_update: one statement judged under one account (separate calls avoid one label per answer)."""
+    acc = {k: hypothesis[k] for k in ("killers", "timeline", "observations", "tests", "explanation") if k in hypothesis}
+    past = "\n".join(f"- {f}" for f in casefile) or "(none)"
+    return f"""Case briefing:
+{briefing}
+
+One possible account of the case (a hypothesis):
+{json.dumps(acc, ensure_ascii=False, indent=1)}
+
+Statements received earlier:
+{past}
+
+New statement: {fact}
+
+Assume the account is true. First write in "account_says" what the account implies about the time, people and victim
+state in this statement (one sentence). Then classify the statement:
+- "expected": true, and the account already says or directly implies it.
+- "extra_likely": true, not in the account, easy to believe under it.
+- "extra_unlikely": true, not in the account, surprising under it.
+- "lie": must be false under the account.
+The account's core is who caused each death, how and when; other details (other players' movements) are guesses a
+statement may correct -- contradicting them is "extra_likely" or "extra_unlikely", not "lie".
+An act done after the victim was already dead cannot have caused the death. A statement that the victim was already
+unresponsive or dead at some time fits accounts whose fatal act came earlier, and contradicts accounts whose fatal act
+came later.
+For "extra_likely" and "extra_unlikely" give the event to add to the account's timeline.
+Output JSON: {{"account_says": "...", "category": "...", "added_event": {{"time": "<time or null>", "person": "<name>", "event": "<what happened>"}} or null}}"""
+
+
+FACT_ONE_SCHEMA = {"type": "object", "properties": {
+    "account_says": {"type": "string"},
+    "category": {"type": "string", "enum": ["expected", "extra_likely", "extra_unlikely", "lie"]},
+    "added_event": {"anyOf": [{"type": "null"}, {"type": "object", "properties": {
+        "time": {"type": ["string", "null"]}, "person": {"type": "string"}, "event": {"type": "string"}},
+        "required": ["time", "person", "event"]}]}},
+    "required": ["account_says", "category", "added_event"]}
+
+
+def coverage_fill_prompt(*, hypotheses: list[dict], missing: list[str], obs_all: bool = False) -> str:
+    """structured_hyps: one extra hypothesis per suspect the first hypotheses did not name as a killer."""
+    return f"""Your current hypotheses:
+{json.dumps(hypotheses, ensure_ascii=False, indent=1)}
+
+None of them names these players as a killer: {json.dumps(missing, ensure_ascii=False)}.
+Write one new hypothesis for each of these players in which that player is a killer, in the same format, consistent with
+the case briefing. Keep them as plausible as you can; their probabilities are set by code.
+Output a single JSON object:
+{{"new_hypotheses": [{{"id": "<new id, not one of the ids above>", "killers": [...], "timeline": [...], "observations": [...], "explanation": "<one-sentence summary>"}}, ...]}}
+Rules:
+- {structured_hyp_rules(None, coverage=False, obs_all=obs_all)}"""
+
+
+_FILL_SHYP = json.loads(json.dumps(_SHYP))
+_FILL_SHYP["required"] = [r for r in _FILL_SHYP["required"] if r != "probability"]
+COVERAGE_FILL_SCHEMA = {"type": "object", "properties": {"new_hypotheses": {"type": "array", "items": _FILL_SHYP}},
+                        "required": ["new_hypotheses"]}
+
+
+_STESTS = {"type": "array", "items": {"type": "object", "properties": {
+    "witness": {"type": "string"}, "time": {"type": ["string", "null"]}, "would_say": {"type": "string"}},
+    "required": ["witness", "time", "would_say"]}}
+
+
+def set_hyp_tests(flag: bool) -> None:
+    """RunConfig.hyp_tests: switch the prompts and the structured-hypothesis schemas (shared dicts) on or off."""
+    global HYP_TESTS
+    HYP_TESTS = bool(flag)
+    for sch in (_SHYP, _FILL_SHYP, _NEW_SHYP):
+        req = [r for r in sch["required"] if r != "tests"]
+        if HYP_TESTS:
+            sch["properties"]["tests"] = _STESTS
+            req.append("tests")
+        else:
+            sch["properties"].pop("tests", None)
+        sch["required"] = req
